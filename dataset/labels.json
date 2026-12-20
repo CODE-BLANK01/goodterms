@@ -75,9 +75,9 @@
     }
   },
   "gt-009": {
-    "scenario": "unclear currency",
+    "scenario": "implicit USD below rate",
     "kind": "Paid",
-    "action": "Clarify",
+    "action": "Counter",
     "amount": 1200,
     "evidence": {
       "deliverable": "one Instagram Reel",

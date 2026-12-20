@@ -56,7 +56,7 @@ test('an improved offer drops the counter without committing', () => {
 })
 test('unclear scope, fee, currency and multi-creator budgets cannot produce quotes', () => {
   for (const p of [
-    change(' USD', ''),
+    change('$2,000 USD', '2000'),
     change('$2,000 USD', '€2,000 EUR'),
     change('Our budget', 'Our total budget'),
     change('one Instagram Reel', 'two Instagram Reels'),

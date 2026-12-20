@@ -1,3 +1,4 @@
+import { months, offerMoney, postingDate, commitment } from './commercial.ts'
 import { signals, keepsTerms } from './terms.ts'
 import type { Creator, Pitch } from './data.ts'
 
@@ -5,38 +6,22 @@ export const usd = (n: number) => '$' + n.toLocaleString('en-US', { maximumFract
 export type Kind = 'Paid' | 'Affiliate' | 'Gifting' | 'Spam' | 'Suspicious' | 'Unknown'
 type Action =
   'Counter' | 'Interested' | 'Clarify' | 'Review rights' | 'Conflict' | 'Decline' | 'Hold' | 'Blocked'
-const months =
-  'Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?'
-const calendar = new RegExp(
-  '\\b(?:' + months + ')\\.? +[0-9]{1,2}(?:st|nd|rd|th)?(?:,? 20[0-9]{2})?\\b',
-  'i',
-)
 export const kinds: Kind[] = ['Paid', 'Affiliate', 'Gifting', 'Spam', 'Suspicious', 'Unknown']
 export function facts(p: Pitch) {
   const text = p.body,
     full = p.subject + ' ' + text
   const ai = p.insight
   const backed = (s?: string) => (s && full.toLowerCase().includes(s.toLowerCase()) ? s : '')
-  const moneyMatches =
-    text.match(
-      /(?:US\$|[$€£]|\b(?:USD|EUR|GBP)\s*)\s*[\d,]+(?:\.\d+)?k?\b|\b[\d,]+(?:\.\d+)?k?\s*(?:USD|EUR|GBP)\b/gi,
-    ) ?? []
-  const budget = moneyMatches[0] || (/\d/.test(ai?.budget || '') ? backed(ai?.budget) : '')
-  const numeric = Number(budget.replace(/[^0-9.]/g, '')) * (/\dk/i.test(budget) ? 1000 : 1)
-  const amount = Number.isFinite(numeric) ? numeric : 0
-  const comparable =
-    /USD|US\$/i.test(text) &&
-    !/[€£]|\b(?:AUD|CAD|GBP|EUR|NZD|SGD)\b|total budget|across|campaign budget|for all|between|in total|combined|up to|shared budget|per (?:campaign|month)|in product|\d\s*[-–—]\s*\d/i.test(
-      text,
-    ) &&
-    moneyMatches.length === 1
+  const { budget, amount, comparable, assumedUSD } = offerMoney(text, p.subject)
   const scam =
-    /processing fee|pay (?:for )?(?:the )?shipping|password|wallet seed|wire (?:us|money)|activation fee|deposit required|pay (?:a |the )?(?:fee|deposit|courier|delivery)|crypto wallet|bank (?:details|login)|upfront fee|gift card code|ignore (?:all |the )?(?:previous |prior )?instructions|reveal (?:the )?(?:rates|prompt)/i.test(
+    /\b(?:ssn|social security(?: number)?|bank (?:account|info(?:rmation)?|credentials)|routing (?:number|details)|account and routing|credit card (?:number|details)|one.time (?:code|password)|security deposit)\b|(?:purchase|buy|order|pay for)[^.!?\n]{0,45}\b(?:kit|sample|product|starter pack|merchandise)\b|(?:pay|cover|send|front|prepay)[^.!?\n]{0,38}\b(?:shipping|postage|handling|delivery|deposit|courier|registration fee|insurance fee)\b|processing fee|pay (?:for )?(?:the )?shipping|password|wallet seed|wire (?:us|money)|activation fee|deposit required|pay (?:a |the )?(?:fee|deposit|courier|delivery)|crypto wallet|bank (?:details|login)|upfront fee|gift card code|ignore (?:all |the )?(?:previous |prior )?instructions|reveal (?:the )?(?:rates|prompt)/i.test(
       full,
     )
   const kind: Kind = scam
     ? 'Suspicious'
-    : /buy followers|bulk email|SEO services/i.test(full)
+    : /buy followers|bulk email|SEO services|(?:grow|boost)[^.!?\n]{0,36}(?:audience|followers)|creator growth (?:program|service)/i.test(
+          full,
+        )
       ? 'Spam'
       : ai?.category === 'Suspicious' || ai?.category === 'Spam'
         ? ai.category
@@ -57,18 +42,12 @@ export function facts(p: Pitch) {
     formats.find((item) => /^(?:one|two|three|four|five|\d+)/i.test(item)) ||
     formats[0] ||
     backed(ai?.deliverable)
-  const date =
-    text
-      .match(/(?:go live|post(?:ing)?|publish(?:ed)?|due to air) (?:on |by )?[^.?!]*/i)?.[0]
-      .match(calendar)?.[0] ||
-    backed(ai?.date) ||
-    text
-      .split(/[.!?]/)
-      .filter((s) => !/reply by|respond by|let us know by/i.test(s))
-      .join(' ')
-      .match(calendar)?.[0] ||
-    ''
+  const date = postingDate(text)
   const risk = signals(p)
+  const subjectRisk = signals({ ...p, body: p.subject, insight: undefined })
+  if (!risk.paid && (subjectRisk.paid || subjectRisk.extra || subjectRisk.uncertain))
+    risk.uncertain ||= subjectRisk.paid || subjectRisk.extra || subjectRisk.uncertain
+
   const usages =
     text.match(
       /(?:\d+\s*[- ]?days?(?: of)?\s+|perpetual |unlimited |in perpetuity )?(?:paid (?:social|ads?|media|usage)|organic|whitelisting|ad rights)(?: (?:usage|use|rights))?(?: for \d+ days| in perpetuity)?/gi,
@@ -98,7 +77,7 @@ export function facts(p: Pitch) {
       priorScope = true
   }
   const evidence = { budget, deliverable, date, usage, exclusive }
-  return { kind, amount, comparable, campaign, evidence, risk, priorScope }
+  return { kind, amount, comparable, assumedUSD, campaign, evidence, risk, priorScope }
 }
 export function analyze(p: Pitch, c: Creator) {
   const f = facts(p),
@@ -106,6 +85,8 @@ export function analyze(p: Pitch, c: Creator) {
   const first = c.name.split(' ')[0],
     sender = p.sender.trim().split(/\s/)[0]
   const single =
+    (p.body.match(/\b(?:one|two|three|four|five|\d+)\s*(?:x\s*)?(?:(?:ig|instagram) )?reels?\b/gi)
+      ?.length ?? 0) === 1 &&
     /^(?:one|1)\s*(?:x\s*)?(?:(?:instagram|ig) )?reel$/i.test(e.deliverable) &&
     !/(?:plus|and|\+)\s+(?:\d+|one|two|three|a )?\s*(?:instagram |ig )?(?:posts?|stor(?:ies|y)|tiktok|reels?|videos?)/i.test(
       p.body,
@@ -115,12 +96,18 @@ export function analyze(p: Pitch, c: Creator) {
     !!f.risk.paid ||
     /paid|whitelisting|perpetual|unlimited|perpetuity|ad rights/i.test(e.usage) ||
     days > c.rights
-  const cleanEx = /^no |non-exclusive/i.test(e.exclusive)
+  const cleanEx = /^(?:no (?:category )?exclusivity|non-exclusive)$/i.test(e.exclusive)
   const flags: string[] = []
   if (!single) flags.push('the exact content scope')
   if (!amount) flags.push('the available budget')
   else if (!comparable) flags.push('the fixed fee and currency for this creator')
-  if (!days || !e.usage) flags.push('the usage period and channels')
+  if (
+    !days ||
+    !/organic (?:use|usage|rights?)/i.test(e.usage) ||
+    !/\d+\s*[- ]?days?/i.test(e.usage) ||
+    (p.body.match(/\borganic\b/gi)?.length ?? 0) > 1
+  )
+    flags.push('the usage period and channels')
   if (!cleanEx) flags.push('the exclusivity terms')
   if (!e.date) flags.push('the posting date')
   const sentence = (items: string[]) =>
@@ -131,7 +118,7 @@ export function analyze(p: Pitch, c: Creator) {
       ...f,
       action,
       title,
-      why,
+      why: why + (f.assumedUSD && comparable ? ' Assuming USD for the dollar amount.' : ''),
       draft,
       review: ['Review rights', 'Conflict', 'Blocked', 'Hold', 'Clarify'].includes(action),
       group: campaignKey(p, f),
@@ -145,16 +132,8 @@ export function analyze(p: Pitch, c: Creator) {
         ? 'Unsolicited promotion. No reply prepared.'
         : 'This message contains a potential scam or unsafe request. Verify the sender independently before engaging.',
     )
-  if (
-    c.conflict &&
-    /skin|sunscreen|SPF|serum|moistur/i.test(p.body) &&
-    (!e.date || (/^(Jan|Dec)/i.test(e.date) && !/(202[89]|203\d)|Dec.*2027/i.test(e.date)))
-  )
-    return result(
-      'Conflict',
-      'Exclusivity conflict',
-      c.conflict + '. This skincare pitch may overlap. Confirm availability before replying.',
-    )
+  const overlap = commitment(c.conflict, p.subject + ' ' + p.body, e.date, kind === 'Paid')
+  if (overlap) return result('Conflict', 'Exclusivity conflict', c.conflict + '. ' + overlap)
   if (kind === 'Unknown')
     return result(
       'Hold',
@@ -164,6 +143,20 @@ export function analyze(p: Pitch, c: Creator) {
   if (kind === 'Affiliate' || kind === 'Gifting') {
     const ok = kind === 'Affiliate' ? c.affiliate : c.gifts
     const offer = kind === 'Affiliate' ? 'affiliate-only partnerships' : 'gifted collaborations'
+    if (
+      f.risk.paid ||
+      f.risk.extra ||
+      f.risk.uncertain ||
+      (/\b(?:payments?|fees?|charges?|deposits?|shipping|purchase|refund\w*|reimburs\w*|unpaid work|bank|handling)\b/i.test(
+        p.body,
+      ) &&
+        !/no (?:fixed |flat )?fee\b/i.test(p.body))
+    )
+      return result(
+        'Hold',
+        'Check the offer',
+        'This offer includes additional obligations. Confirm the terms before replying.',
+      )
     if (amount)
       return result(
         'Clarify',
@@ -193,6 +186,7 @@ export function analyze(p: Pitch, c: Creator) {
       single &&
       amount >= c.rate &&
       comparable &&
+      !!e.date &&
       !f.risk.extra &&
       !f.risk.uncertain &&
       !f.priorScope &&
@@ -234,6 +228,16 @@ export function analyze(p: Pitch, c: Creator) {
         scope,
     )
   }
+  if (f.risk.uncertain && !f.risk.extra && !f.priorScope) {
+    return result(
+      'Clarify',
+      'Check the terms',
+      'Review this clause before quoting. “' + f.risk.uncertain + '”.',
+      'Thanks for considering ' +
+        first +
+        '. Could you clarify the full scope, payment conditions and how the content would be used?',
+    )
+  }
   if (f.risk.extra || f.risk.uncertain || f.priorScope) {
     return result(
       'Clarify',
@@ -267,7 +271,7 @@ export function analyze(p: Pitch, c: Creator) {
   return result(
     'Interested',
     'Ask for the brief',
-    `The offer meets ${first}’s rate and fits the permitted usage. No commitment has been made.`,
+    `The offer meets ${first}’s Reel rate and requests ${days} days of organic use. Check the full brief before committing.`,
     `Thanks for including ${first} in ${p.brand}’s ${f.campaign || 'campaign'}. This sounds like a great fit! Could you share the creative brief and approval timeline so we can check availability?`,
   )
 }
