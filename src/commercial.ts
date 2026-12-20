@@ -23,7 +23,10 @@ export function offerMoney(text: string, subject = '') {
   const remainder = text.replace(prices, ' ').replace(/\b20\d\d-\d\d-\d\d\b/g, ' ')
   const extraMoney =
     /[$€£¥₹]|\b(?:\d{3,}(?:,\d+)?|\d{1,3},\d{3})\b|\b(?:cash|bucks|dollars?|commission|cpm|cpc|revenue|sales|pay per|after approval|earnings|fee waiver|paypal|escrow|withhold\w*|payments?|fees|postage|charge\w*|surcharge|deduct\w*|remittance|gross|profit|invoice|balance|taxes|barter|unpaid|prize|minimum|maximum|cap|subject to|provided that)\b/i
-  const residual = remainder.replace(calendar, ' ').replace(/\b\d+\s*[- ]?days?\b/gi, '')
+  const residual = remainder
+    .replace(calendar, ' ')
+    .replace(monthWindow, ' ')
+    .replace(/\b\d+\s*[- ]?days?\b/gi, '')
   const ambiguous =
     moneyIn(subject).length > 0 ||
     extraMoney.test(residual) ||
@@ -47,6 +50,19 @@ const calendar = new RegExp(
     ')\\.? +[0-9]{1,2}(?:st|nd|rd|th)?(?:,? 20[0-9]{2})?|\\d{1,2}\\/\\d{1,2}(?:\\/(?:20)?\\d{2})?|20\\d\\d-\\d\\d-\\d\\d)\\b',
   'gi',
 )
+// A month can rule out an earlier commitment but cannot supply an exact posting date.
+const monthWindow = new RegExp(
+  '\\b(?:go[- ]live(?: date)?|post(?:ing)?|publish(?:ing)?)[: ]+(?:in |on )?(?:(?:early|mid|late)[- ])?(' +
+    months +
+    ') +(20\\d\\d)\\b',
+  'gi',
+)
+function earliestPosting(body: string) {
+  if (body.match(calendar)) return
+  const windows = [...body.matchAll(monthWindow)]
+  if (windows.length !== 1) return
+  return parts(windows[0][1] + ' 1, ' + windows[0][2])
+}
 function parts(value: string) {
   const iso = value.match(/^(20\d\d)-(\d\d)-(\d\d)$/)
   const [a, b, y] = value.match(/\d+/g) ?? []
@@ -71,7 +87,7 @@ export function postingDate(body: string) {
     '',
   )
   const values = text.match(calendar) ?? []
-  if (values.length !== 1 || !parts(values[0])) return ''
+  if (text.match(monthWindow) || values.length !== 1 || !parts(values[0])) return ''
   return values[0]
 }
 const categories: Record<string, RegExp> = {
@@ -86,7 +102,7 @@ export function commitment(conflict: string | undefined, body: string, date: str
   const parsed = conflict.match(/^(.+?) exclusivity (?:through|until) (.+)$/i)
   if (!parsed) return 'Check the existing commitment before replying.'
   const end = parsed[2].match(calendar)?.[0] === parsed[2] ? parts(parsed[2]) : undefined
-  const start = parts(date)
+  const start = date ? parts(date) : earliestPosting(body)
   // Without an explicit year the overlap cannot be ruled out.
   if (end?.year && start?.year) {
     const key = (year: number, month: number, day: number) => year * 10000 + month * 100 + day

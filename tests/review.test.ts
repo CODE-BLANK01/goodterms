@@ -116,3 +116,23 @@ test('block unsupported grants, unapproved commitments and alternate price spell
   }
   assert.deepEqual(verifyDraft('Our rate is $3.5k USD. Paid usage is not included.', roster[0], a), [])
 })
+
+test('a later month rules out an expired commitment but still requires a posting day', () => {
+  const request = (when: string) =>
+    pitch(
+      base.replace('posting on 1/22', 'Go live date: ' + when) + ' Featuring our face cream.',
+      roster[2],
+    )
+  const after = request('mid March 2027')
+  assert.equal(after.action, 'Clarify')
+  assert.equal(after.evidence.date, '')
+  assert.match(after.draft, /posting date/)
+  assert.doesNotMatch(after.draft, /currency/)
+  for (const when of [
+    'mid January 2027',
+    'mid March',
+    'early January 2027 or posting in March 2027',
+    'mid March 2027 or 1/15/2027',
+  ])
+    assert.equal(request(when).action, 'Conflict', when)
+})

@@ -14,6 +14,8 @@ All people, organizations, rates, commitments and messages are fictional. The ex
 
 Run `npm run evaluate:holdout`. At revision `9f801ee` the first pass matched **9/10 actions**. All seven cases requiring review or blocking received it, including both scams and both requests for advertising. Case 8 expected Interested. The model wrote “mid March 2027” instead of a specific day. The rules held the pitch for a conflict even though Theo’s skincare commitment expires in January.
 
+After the first run, a month that clearly follows the end of a commitment now prompts a request for the exact posting date. The action on case 8 is now Clarify. The original label remains Interested and the score remains 9/10. To reproduce the first run, use revision `1e636e6`, which adds the scorer and data to the frozen policy.
+
 The ten scenarios and intended actions were chosen before generation. Nemotron received the scenario outlines and common deal terms without the rules. The generated wording stayed unopened until the rules were committed. The scorer supplies the text as received, including any subject line in the body, and uses a neutral subject for every case. This small, structured sample tests wording variation only. It was machine-written, has no real mail and does not measure general accuracy. Treat later runs as regression checks.
 
 The 24 development cases follow the current roster policy. The original label on gt-009 expected a currency question for "$1200". The switch to a disclosed USD assumption changed that expected action to Counter. The revised rules matched 23 of the 24 original action labels and 24 of the 24 updated labels.
