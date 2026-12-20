@@ -977,7 +977,11 @@ function InboxApp({
           wide
           close={close}
         >
-          <Compare group={groupFor(compareId)} open={open} />
+          <Compare
+            group={groupFor(compareId)}
+            currentId={page === 'Inbox' ? compareId : undefined}
+            open={open}
+          />
         </Modal>
       )}
       {popup === 'reset' && (

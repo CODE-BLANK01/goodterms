@@ -212,29 +212,46 @@ export function Reader(props: Props) {
     }
   }
   const outliers = group.filter((r) => r.a.action === 'Review rights')
+  function leaveBrief(open: () => void) {
+    expand(false)
+    open()
+  }
   const brief = (
     <>
       <section className="campaign">
         <Cover name={p.brand} />
         {group.length > 1 ? (
-          <button className="compare" onClick={compare}>
-            <span className="faces">
-              {group.slice(0, 3).map((r) => (
-                <Avatar key={r.c.id} name={r.c.name} size={25} />
-              ))}
+          <button className="compare" onClick={() => leaveBrief(compare)}>
+            <span className="campaign-recipients">
+              <span className="faces">
+                {group
+                  .filter((r) => r.c.id !== c.id)
+                  .slice(0, 3)
+                  .map((r) => (
+                    <Avatar key={r.c.id} name={r.c.name} size={25} />
+                  ))}
+              </span>
+              <b>
+                {group.length - 1} other creator{group.length === 2 ? '' : 's'}
+              </b>
             </span>
-            <b>{group.length} creators</b>
+            <span className="campaign-context">
+              {p.brand} emailed {group.length === 2 ? 'this creator' : 'each of them'} separately about
+              the same campaign.
+            </span>
             <span>
-              Compare <ArrowUpRight size={14} />
+              Compare all {group.length} offers <ArrowUpRight size={14} />
             </span>
           </button>
         ) : (
           <div className="solo">Single pitch · {p.brand}</div>
         )}
         {group.length > 1 && outliers.length > 0 && (
-          <button className="outlier" onClick={compare}>
+          <button className="outlier" onClick={() => leaveBrief(compare)}>
             <span />
-            {outliers.length} usage exception{outliers.length === 1 ? '' : 's'}
+            {outliers.length === 1
+              ? 'Check ' + outliers[0].c.name.split(' ')[0] + '’s usage rights'
+              : 'Check usage rights on ' + outliers.length + ' offers'}
             <ChevronRight size={14} />
           </button>
         )}
@@ -255,13 +272,18 @@ export function Reader(props: Props) {
           >
             <Icon />
             <span>{name}</span>
-            <b>{pretty(f, a.evidence[f])}</b>
+            <b>
+              {pretty(f, a.evidence[f])}
+              {f === 'budget' && a.assumedUSD && a.comparable && (
+                <small className="currency-note">USD assumed</small>
+              )}
+            </b>
           </button>
         ))}
       </section>
       <section className="creator">
         <h3>Creator</h3>
-        <button className="person" onClick={profile}>
+        <button className="person" onClick={() => leaveBrief(profile)}>
           <Avatar name={c.name} size={41} />
           <div>
             <strong>{c.name}</strong>
@@ -281,7 +303,7 @@ export function Reader(props: Props) {
       </section>
       <Note value={meta.note ?? ''} save={saveNote} />
       {!p.gmail && (
-        <button className="link revise" onClick={revise}>
+        <button className="link revise" onClick={() => leaveBrief(revise)}>
           <FilePenLine /> Update offer
         </button>
       )}
@@ -376,7 +398,7 @@ export function Reader(props: Props) {
         <h2 className="title">{p.subject}</h2>
         {group.length > 1 && (
           <button className="mobilegroup link" onClick={compare}>
-            {group.length} creators · Compare offers <ArrowUpRight />
+            {group.length} separate emails · Compare offers <ArrowUpRight />
           </button>
         )}
         <div className="sender line">
@@ -384,7 +406,7 @@ export function Reader(props: Props) {
           <div className="from">
             <strong>{p.sender}</strong> <span>at {p.brand}</span>
             <button onClick={profile}>
-              to {c.name} <ChevronDown size={13} />
+              To <b>{c.name}</b> <ChevronDown size={13} />
             </button>
           </div>
           <time title={p.receivedAt ? appointment(p.receivedAt) : undefined}>
@@ -616,29 +638,30 @@ export function Reader(props: Props) {
             <section className={'draft-checks' + (blocked ? ' notice' : '')} aria-live="polite">
               <div className="line">
                 <span title="Checks prices, usage rights, commitments and internal pricing language">
-                  {blocked ? <ShieldAlert /> : <ShieldCheck />}
-                  {blocked
-                    ? 'Review before saving'
-                    : audit
-                      ? (audit.advisories?.length ? 'Review note · ' : 'No issues flagged · ') +
-                        audit.source.split(' · ')[0]
-                      : 'Rule checks passed'}
+                  {checking ? (
+                    <LoaderCircle className="spin" />
+                  ) : blocked ? (
+                    <ShieldAlert />
+                  ) : (
+                    <ShieldCheck />
+                  )}
+                  {checking
+                    ? 'Reviewing draft with ' + info.provider + '…'
+                    : blocked
+                      ? 'Review before saving'
+                      : audit
+                        ? (audit.advisories?.length ? 'Review note · ' : 'No issues flagged · ') +
+                          audit.source.split(' · ')[0]
+                        : 'No issues flagged by rules'}
                 </span>
-                {modelEnabled && !issues.length && !audit && (
+                {modelEnabled && !issues.length && !audit && !checking && (
                   <button
                     type="button"
-                    disabled={checking || busy}
+                    disabled={busy}
                     onClick={check}
                     title={'Checks the email and draft with ' + info.model}
                   >
-                    {checking ? (
-                      <>
-                        <LoaderCircle className="spin" />
-                        Checking…
-                      </>
-                    ) : (
-                      'Review with ' + info.provider
-                    )}
+                    Review with {info.provider}
                   </button>
                 )}
               </div>
@@ -678,7 +701,9 @@ export function Reader(props: Props) {
                 ) : (
                   <>
                     <ArrowDownRight />
-                    <span>Reply to {p.sender.split(' ')[0]}</span>
+                    <span>
+                      Reply to {p.sender.split(' ')[0]} for {c.name.split(' ')[0]}
+                    </span>
                   </>
                 )}
               </div>

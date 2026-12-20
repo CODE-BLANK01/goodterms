@@ -275,6 +275,11 @@ export function analyze(p: Pitch, c: Creator) {
     `Thanks for including ${first} in ${p.brand}’s ${f.campaign || 'campaign'}. This sounds like a great fit! Could you share the creative brief and approval timeline so we can check availability?`,
   )
 }
+export function campaignProduct(p: Pitch) {
+  return p.body.match(
+    /(?:launch|release|drop) of (?:our |a |the )?(?:new )?([^.!?,;\n]{3,65})(?:[.!?,;\n]|$)/i,
+  )?.[1]
+}
 function campaignKey(p: Pitch, f: ReturnType<typeof facts>) {
   // Never let price or rights differences hide a related pitch.
   if (!f.campaign || ['Suspicious', 'Spam'].includes(f.kind)) return p.id
@@ -283,9 +288,7 @@ function campaignKey(p: Pitch, f: ReturnType<typeof facts>) {
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, ' ')
       .trim()
-  const product = p.body.match(
-    /(?:launch|release|drop) of (?:our |a |the )?(?:new )?([^.!?,;\n]{3,65})(?:[.!?,;\n]|$)/i,
-  )?.[1]
+  const product = campaignProduct(p)
   const posting = normalize(f.evidence.date)
   if (product) return [p.brand, f.campaign, product, posting].map(normalize).join('|')
   // Require a distinctive common brief when a product isn't explicit.

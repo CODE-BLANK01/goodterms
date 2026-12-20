@@ -15,7 +15,7 @@ import {
 import { Avatar, Cover } from './identity.tsx'
 import { readMail } from './email.ts'
 import { analyzeLive, useModel } from './ai.ts'
-import { usd, rateGaps, type Row } from './engine.ts'
+import { usd, campaignProduct, rateGaps, type Row } from './engine.ts'
 import { solra, type Creator, type Pitch } from './data.ts'
 
 export function Modal({
@@ -443,9 +443,19 @@ export function ImportPitch({
     </form>
   )
 }
-export function Compare({ group, open }: { group: Row[]; open: (id: string) => void }) {
+export function Compare({
+  group,
+  open,
+  currentId,
+}: {
+  group: Row[]
+  open: (id: string) => void
+  currentId?: string
+}) {
   const [only, toggle] = useState(false)
   const { counters, total } = rateGaps(group)
+  const product = campaignProduct(group[0].p)
+  const date = group[0].a.evidence.date
   const unusual = group.filter((r) => r.a.review)
   const exceptions = group.filter((r) => r.a.action === 'Review rights')
   const organic = group.filter(
@@ -453,6 +463,14 @@ export function Compare({ group, open }: { group: Row[]; open: (id: string) => v
   )
   return (
     <>
+      <div className="comparison-context">
+        <strong>{group.length} separate emails, one campaign</strong>
+        <span>
+          These offers from {group[0].p.brand} share{' '}
+          {product ? 'the same product (“' + product + '”)' : 'the same brief'}
+          {date ? ' and posting date (' + date + ')' : ''}. Choose a creator to read their email.
+        </span>
+      </div>
       <div className="line summary">
         <span>
           {group.length} creators · {counters.length} {counters.length === 1 ? 'counter' : 'counters'} ·{' '}
@@ -498,7 +516,7 @@ export function Compare({ group, open }: { group: Row[]; open: (id: string) => v
       )}
       <div className="table">
         <div className="labels">
-          <span>Creator</span>
+          <span>Sent to</span>
           <span>Offer</span>
           <span>Rate</span>
           <span>Usage</span>
@@ -508,10 +526,17 @@ export function Compare({ group, open }: { group: Row[]; open: (id: string) => v
           .slice()
           .sort((x, y) => Number(y.a.review) - Number(x.a.review))
           .map(({ c, p, a }) => (
-            <button key={p.id} onClick={() => open(p.id)}>
+            <button
+              key={p.id}
+              aria-current={currentId === p.id ? 'true' : undefined}
+              onClick={() => open(p.id)}
+            >
               <span>
                 <Avatar name={c.name} size={30} />
-                {c.name}
+                <div>
+                  {c.name}
+                  {currentId === p.id && <small>Viewing</small>}
+                </div>
               </span>
               <span>{a.evidence.budget || '—'}</span>
               <span>{usd(c.rate)}</span>
@@ -591,8 +616,8 @@ export function Collection({
                 <div className="info">
                   <h3>{g[0].p.subject}</h3>
                   <p>
-                    {g.length} creator{g.length !== 1 ? 's' : ''} · {g.filter((r) => r.a.review).length}{' '}
-                    for review
+                    {g.length} {g.length === 1 ? 'email' : 'separate emails'} ·{' '}
+                    {g.filter((r) => r.a.review).length} for review
                   </p>
                   <ArrowUpRight />
                 </div>

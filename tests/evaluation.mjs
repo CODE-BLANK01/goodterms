@@ -75,7 +75,7 @@ try {
   assert.equal(await button('Save & next').isDisabled(), true)
   await $('.reply').fill(good)
   await click('Review with OpenRouter')
-  await $('.draft-checks').filter({ hasText: 'No issues flagged' }).waitFor()
+  await $('.draft-checks').filter({ hasText: 'No issues flagged · OpenRouter' }).waitFor()
   assert.equal(await button('Save & next').isDisabled(), false)
   assert.ok(calls.every((data) => !JSON.stringify(data).includes('apiKey')))
   assert.deepEqual(await $('nav button').allInnerTexts(), ['Inbox', 'Campaigns', 'Roster'])
