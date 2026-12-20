@@ -30,6 +30,8 @@ import { Avatar, Brand, Logo } from './identity.tsx'
 import { Collection, Compare, ImportPitch, Modal, Profile } from './controls.tsx'
 import { Reader } from './reader.tsx'
 import { disconnect } from './google.ts'
+import { imported } from './intake.ts'
+import { DropMail, Intake } from './intake-ui.tsx'
 import { WorkspaceForm, NewCreator, Snooze } from './workflow-ui.tsx'
 import {
   workspaceKey,
@@ -78,7 +80,17 @@ const empty: Store = { ...initial, people: [], pitches: [] }
 const tabs = ['Inbox', 'Campaigns', 'Roster'] as const
 type Page = (typeof tabs)[number]
 type Popup =
-  'profile' | 'campaign' | 'new' | 'reset' | 'update' | 'help' | 'workspace' | 'add' | 'snooze' | null
+  | 'profile'
+  | 'campaign'
+  | 'new'
+  | 'reset'
+  | 'update'
+  | 'help'
+  | 'workspace'
+  | 'add'
+  | 'snooze'
+  | 'batch'
+  | null
 const filters = ['All mail', 'Review', 'Saved', 'Starred', 'Archived', 'Snoozed']
 const toggle = (ids: string[], id: string) =>
   ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id]
@@ -123,6 +135,7 @@ function InboxApp({
   const key = storageKey(workspace)
   const [store, write] = useState(() => readStore(workspace))
   const identity = store.identity ?? { team: 'Sample inbox', signature: 'Alex' }
+  const [files, setFiles] = useState<File[]>([])
   const [now, setNow] = useState(Date.now)
   useEffect(() => {
     const refresh = () => {
@@ -268,7 +281,13 @@ function InboxApp({
     query('')
     searching(false)
   }
+  function batch(next: File[]) {
+    setFiles(next)
+    showMenu('')
+    pop('batch')
+  }
   function close() {
+    if (popup === 'batch') setFiles([])
     pop(null)
   }
   function open(i: string, inbox = false) {
@@ -300,34 +319,51 @@ function InboxApp({
     reading(false)
     showMenu('')
   }
-  function updatePitch(p: Pitch) {
-    const duplicate = store.pitches.find(
-      (m) => (p.gmail && m.id === p.id) || (p.messageId && m.messageId === p.messageId && m.id !== p.id),
-    )
-    if (duplicate) {
-      open(duplicate.id)
-      tell('Already imported · Opened existing pitch')
-      return
+  function accept(items: Pitch[]) {
+    const ids = new Set(items.map((p) => p.id))
+    const edits = { ...store.edits },
+      meta = { ...store.meta }
+    for (const id of ids) {
+      if (edits[id]) edits[id] = { ...edits[id], saved: false }
+      if (meta[id]) meta[id] = { ...meta[id], wakeAt: undefined }
     }
     if (
       !commit({
         ...store,
-        archive: store.archive.filter((k) => k !== p.id),
-        meta: metaFor(p.id, { wakeAt: undefined }),
-        edits: store.edits[p.id]
-          ? { ...store.edits, [p.id]: { ...store.edits[p.id], saved: false } }
-          : store.edits,
-        pitches: [p, ...store.pitches.filter((v) => v.id !== p.id)],
-        reviewed: store.reviewed.filter((k) => k !== p.id),
+        edits,
+        meta,
+        pitches: [
+          ...items.map((p) => ({ ...p, receivedAt: p.receivedAt ?? Date.now() })),
+          ...store.pitches.filter((p) => !ids.has(p.id)),
+        ],
+        archive: store.archive.filter((i) => !ids.has(i)),
+        reviewed: store.reviewed.filter((i) => !ids.has(i)),
       })
     )
-      return
-    open(p.id, true)
+      return false
+    open(items[0].id, true)
+    const p = items[0]
     tell(
-      p.insight
-        ? 'Local AI · ' + ((p.latency ?? 0) / 1000).toFixed(1) + 's'
-        : 'Analyzed with local rules',
+      items.length > 1
+        ? items.length + ' messages imported · Local rules'
+        : p.insight
+          ? 'Local AI · ' + ((p.latency ?? 0) / 1000).toFixed(1) + 's'
+          : 'Analyzed with local rules',
     )
+    return true
+  }
+  function updatePitch(p: Pitch) {
+    const duplicate = p.gmail
+      ? store.pitches.find((m) => m.id === p.id)
+      : p.messageId
+        ? imported(p.messageId, store.pitches)
+        : undefined
+    if (duplicate && (p.gmail || duplicate.id !== p.id)) {
+      open(duplicate.id)
+      tell('Already imported · Opened existing pitch')
+      return
+    }
+    accept([p])
   }
   function editFor(i: string, value: Edit | undefined) {
     const edits = { ...store.edits }
@@ -418,6 +454,7 @@ function InboxApp({
   }
   return (
     <>
+      <DropMail active={page === 'Inbox' && !!store.people.length && !popup} open={batch} />
       <header className="top">
         <button
           className="home"
@@ -783,9 +820,20 @@ function InboxApp({
           <Snooze name={current.p.brand} save={schedule} />
         </Modal>
       )}
+      {popup === 'batch' && (
+        <Modal title="Review import" close={close}>
+          <Intake
+            files={files}
+            known={store.pitches}
+            people={store.people}
+            accept={accept}
+            close={close}
+          />
+        </Modal>
+      )}
       {popup === 'new' && (
         <Modal title="New pitch" close={close}>
-          <ImportPitch people={store.people} onSubmit={updatePitch} />
+          <ImportPitch people={store.people} batch={batch} onSubmit={updatePitch} />
         </Modal>
       )}
       {popup === 'update' && current && (

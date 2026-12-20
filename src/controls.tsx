@@ -1,5 +1,5 @@
 import { profileOf } from './profiles.ts'
-import { appointment } from './workflow.ts'
+import { historyFor } from './intake.ts'
 import { Mailbox } from './mailbox.tsx'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
@@ -137,11 +137,13 @@ export function ImportPitch({
   people,
   original,
   sample = false,
+  batch,
   onSubmit,
 }: {
   people: Creator[]
   original?: Pitch
   sample?: boolean
+  batch?: (files: File[]) => void
   onSubmit: (p: Pitch) => void
 }) {
   const [matched, match] = useState(true)
@@ -149,11 +151,7 @@ export function ImportPitch({
     original
       ? {
           ...original,
-          history: [...(original.history || []), original.body],
-          previousTimes: [
-            ...(original.previousTimes ?? original.history?.map(() => '') ?? []),
-            original.receivedAt ? appointment(original.receivedAt) : original.time,
-          ],
+          ...historyFor(original),
           insight: undefined,
           generated: undefined,
         }
@@ -258,9 +256,12 @@ export function ImportPitch({
               hidden
               ref={file}
               type="file"
+              multiple
               accept=".eml,message/rfc822"
               onChange={async (e) => {
-                const selected = e.target.files?.[0]
+                const files = Array.from(e.target.files ?? [])
+                if (files.length > 1 && batch) return batch(files)
+                const selected = files[0]
                 if (!selected) return
                 if (selected.size > 500000) {
                   err('Use a file under 500 KB.')
@@ -269,6 +270,7 @@ export function ImportPitch({
                 err('')
                 try {
                   const metadata = await readMail(await selected.arrayBuffer(), people)
+                  if (metadata.inReplyTo && batch) return batch(files)
                   set({
                     ...p,
                     gmail: undefined,
@@ -296,6 +298,11 @@ export function ImportPitch({
                 set({ ...item, recipientName: people[item.creator].name })
               }}
             />
+            {!p.gmail && (
+              <small className="import-hint">
+                Drop .eml files in the inbox or choose several to import together.
+              </small>
+            )}
             {p.gmail && (
               <div className="notice">
                 Gmail test pitch ·{' '}
@@ -421,7 +428,8 @@ export function Compare({ group, open }: { group: Row[]; open: (id: string) => v
     <>
       <div className="line summary">
         <span>
-          {group.length} creators · {counters.length} counters · {unusual.length} for review
+          {group.length} creators · {counters.length} {counters.length === 1 ? 'counter' : 'counters'} ·{' '}
+          {unusual.length} for review
         </span>
         {unusual.length > 0 && (
           <button className="link" onClick={() => toggle(!only)}>

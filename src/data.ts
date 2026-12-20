@@ -52,6 +52,8 @@ export type Pitch = {
   latency?: number
   address?: string
   messageId?: string
+  inReplyTo?: string
+  previousMessageIds?: string[]
   history?: string[]
   generated?: { base: string; suggested: string }
   insight?: Insight

@@ -13,7 +13,7 @@
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "batch": "node --experimental-strip-types server/batch.ts",
     "demo": "vite --host 127.0.0.1 --port 5198 --strictPort",
-    "test:browser": "node tests/browser.mjs",
+    "test:browser": "node tests/browser.mjs && node tests/workspace.mjs",
     "cache": "node --experimental-strip-types server/seed-cache.ts",
     "evaluate": "node --experimental-strip-types server/evaluate.ts"
   },

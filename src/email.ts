@@ -9,7 +9,8 @@ export async function readMail(bytes: ArrayBuffer, people: Creator[]) {
   if (!address || !fictional.test(address))
     throw Error('Use a fictional sender at a test domain such as solra.example.')
   const recipient = mail.to?.[0]?.address?.split('@')[0].toLowerCase()
-  const creator = people.find((c) => c.name.toLowerCase().replace(' ', '.') === recipient)
+  const candidates = people.filter((c) => c.name.toLowerCase().replaceAll(' ', '.') === recipient)
+  const creator = mail.to?.length === 1 && candidates.length === 1 ? candidates[0] : undefined
   const brand = address.split('@')[1].split('.')[0]
   if (!mail.text || mail.text.length > 5000)
     throw Error('Use an email with up to 5,000 characters of text.')
@@ -21,6 +22,7 @@ export async function readMail(bytes: ArrayBuffer, people: Creator[]) {
     body: mail.text.trim(),
     address,
     messageId: mail.messageId,
+    inReplyTo: mail.inReplyTo,
   }
 }
 const encode = (s: string) =>
@@ -33,9 +35,12 @@ export function asDraft(p: Pitch, value: string) {
     'Content-Transfer-Encoding: base64',
   ]
   if (p.address && fictional.test(p.address)) headers.push('To: ' + p.address)
-  if (p.messageId && /^<[^<>\s]+@[^<>\s]+>$/.test(p.messageId))
-    headers.push('In-Reply-To: ' + p.messageId, 'References: ' + p.messageId)
-  const title = 'Re: ' + p.subject.replace(/[\r\n]/g, ' ')
+  const valid = (id: string) => /^<[^<>\s]+@[^<>\s]+>$/.test(id)
+  if (p.messageId && valid(p.messageId)) {
+    const refs = [...(p.previousMessageIds ?? []).filter(valid), p.messageId]
+    headers.push('In-Reply-To: ' + p.messageId, 'References: ' + refs.join('\r\n '))
+  }
+  const title = 'Re: ' + p.subject.replace(/[\r\n]/g, ' ').replace(/^(?:re:\s*)+/i, '')
   const encoded = Array.from(title).reduce<string[]>(
     (a, char) => {
       if (encode(a.at(-1)! + char).length > 60) a.push('')

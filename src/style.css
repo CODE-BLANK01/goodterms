@@ -2017,3 +2017,111 @@ form .link + .link,
     max-width: 44%;
   }
 }
+.drop-mail {
+  position: fixed;
+  inset: 16px;
+  z-index: 10;
+  background: #faf9f5f5;
+  border: 2px dashed #c0b9ad;
+  border-radius: 24px;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  pointer-events: none;
+  font-size: 14px;
+  color: var(--muted);
+}
+.drop-mail h2 {
+  color: var(--ink);
+  font-size: 24px;
+  letter-spacing: -1px;
+}
+.drop-mail svg.lucide {
+  min-width: 40px;
+  min-height: 40px;
+  color: var(--red);
+}
+.import-hint {
+  display: block;
+  font-size: 12px;
+  margin-top: 7px;
+}
+.intake-group {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+  padding: 12px 15px;
+  background: var(--paper);
+  font-size: 13px;
+  border-radius: 10px;
+  margin: 6px 0;
+}
+.intake-group span {
+  flex: none;
+}
+.intake-list {
+  max-height: 44dvh;
+  overflow: auto;
+  margin-bottom: 20px;
+}
+.intake-list summary,
+.skipped {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  padding: 14px 6px;
+  border-bottom: 1px solid var(--line);
+}
+.intake-list summary {
+  cursor: pointer;
+  list-style: none;
+}
+.intake-list summary:hover {
+  background: var(--paper);
+}
+.intake-list summary::-webkit-details-marker {
+  display: none;
+}
+.intake-list span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.intake-list small {
+  display: block;
+  font-size: 12px;
+}
+.intake-list summary small {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.intake-list b {
+  margin-left: auto;
+  flex: none;
+  font-size: 12px;
+}
+.intake-list p {
+  white-space: pre-wrap;
+  padding: 0 8px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.skipped svg {
+  color: var(--muted);
+  flex: none;
+}
+@media (max-width: 475px) {
+  .import-preview > .line {
+    flex-direction: column;
+    gap: 10px;
+  }
+  .intake-list summary {
+    gap: 8px;
+  }
+  .intake-group strong {
+    overflow-wrap: anywhere;
+  }
+}
