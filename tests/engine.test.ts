@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { analyze, groupRows } from '../src/engine.ts'
+import { analyze, groupRows, rateGaps } from '../src/engine.ts'
 import { roster, seed, solra, type Pitch } from '../src/data.ts'
 import { readMail, asDraft } from '../src/email.ts'
 import { checkRewrite } from '../server/model.ts'
@@ -92,4 +92,37 @@ test('synthetic EML round trip maintains reply threading, UTF-8 and an unsent fl
   assert.equal(out.subject, 'Re: ' + p.subject)
   assert.equal(out.text?.trim(), draft)
   assert.equal(out.headers.find((h) => h.key === 'x-unsent')?.value, '1')
+})
+test('rate gaps exclude holds, shared budgets and currencies with no approved rate', () => {
+  const group = groupRows(rows)[0]
+  const { total, counters } = rateGaps(group)
+  assert.equal(total, 4100)
+  assert.deepEqual(
+    counters.map((r) => r.cents / 100),
+    [1500, 1200, 900, 500],
+  )
+  const revised = group.map((r) => (r.c.id === 0 ? row(change('$2,000', '$3,500')) : r))
+  assert.equal(rateGaps(revised).total, 2600)
+  assert.equal(
+    rateGaps([
+      row(change('Our budget', 'Our total budget')),
+      row(change(' USD', ' CAD')),
+      row(change('organic usage', 'paid social rights')),
+      row(change('one Instagram Reel', 'two Instagram Reels')),
+    ]).total,
+    0,
+  )
+})
+
+test('distinguish the posting verb from an explicitly numbered format', () => {
+  const p = change('looking for one Instagram Reel', 'asking you to post one Instagram Reel')
+  assert.equal(row(p).a.evidence.deliverable, 'one Instagram Reel')
+  assert.equal(row(p).a.action, 'Counter')
+})
+test('exported synthetic fixtures stay aligned with the demo inbox and creator policies', () => {
+  assert.deepEqual(JSON.parse(readFileSync('dataset/demo.json', 'utf8')), seed)
+  assert.deepEqual(
+    JSON.parse(readFileSync('dataset/creators.json', 'utf8')),
+    JSON.parse(JSON.stringify(roster)),
+  )
 })

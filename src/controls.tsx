@@ -12,7 +12,7 @@ import {
 } from 'lucide-react'
 import { Avatar, Cover } from './identity.tsx'
 import { readMail } from './email.ts'
-import { analyze, usd, type Row } from './engine.ts'
+import { analyze, usd, rateGaps, type Row } from './engine.ts'
 import { solra, type Creator, type Pitch } from './data.ts'
 
 export async function ask(input: object) {
@@ -398,6 +398,7 @@ export function ImportPitch({
 }
 export function Compare({ group, open }: { group: Row[]; open: (id: string) => void }) {
   const [only, toggle] = useState(false)
+  const { counters, total } = rateGaps(group)
   const unusual = group.filter((r) => r.a.review)
   const paid = group.filter((r) => /paid|perpetual/i.test(r.a.evidence.usage))
   const organic = group.filter((r) => /organic/i.test(r.a.evidence.usage))
@@ -405,8 +406,7 @@ export function Compare({ group, open }: { group: Row[]; open: (id: string) => v
     <>
       <div className="line summary">
         <span>
-          {group.length} creators · {group.filter((r) => r.a.action === 'Counter').length} counters ·{' '}
-          {unusual.length} for review
+          {group.length} creators · {counters.length} counters · {unusual.length} for review
         </span>
         {unusual.length > 0 && (
           <button className="link" onClick={() => toggle(!only)}>
@@ -414,6 +414,28 @@ export function Compare({ group, open }: { group: Row[]; open: (id: string) => v
           </button>
         )}
       </div>
+      {counters.length > 0 && (
+        <details className="rate-gaps">
+          <summary>
+            <strong>{usd(total)}</strong>
+            <span>
+              below approved rates across {counters.length} {counters.length === 1 ? 'offer' : 'offers'}
+            </span>
+            <ChevronRight />
+          </summary>
+          <p>Individual USD offers eligible for a counter. This is a pricing gap, not booked revenue.</p>
+          {counters.map((item) => (
+            <button key={item.id} onClick={() => open(item.id)}>
+              <b>{item.name}</b>
+              <span>
+                {usd(item.offer)} → {usd(item.rate)}
+              </span>
+              <strong>+{usd(item.cents / 100)}</strong>
+              <ChevronRight size={14} />
+            </button>
+          ))}
+        </details>
+      )}
       {paid.length === 1 && organic.length > 0 && (
         <button className="notice anomaly" onClick={() => open(paid[0].p.id)}>
           <AlertTriangle />

@@ -47,10 +47,15 @@ export function facts(p: Pitch) {
                 /paid\b|budget|partnership|campaign|collab|sponsor|rates?|reels?\b|tiktok/i.test(full)
               ? 'Paid'
               : (kinds.find((k) => k === ai?.category) ?? 'Unknown')
-  const deliverable =
+  // In “post one Reel”, post is the verb. Prefer explicitly counted formats.
+  const formats =
     text.match(
-      /\b(?:(?:one|two|three|four|five|\d+)\s*(?:x\s*)?)?(?:(?:instagram|ig)\s+)?(?:reels?|stories|story|tiktok(?: videos?)?|youtube videos?|posts?|shorts?)\b/i,
-    )?.[0] || backed(ai?.deliverable)
+      /\b(?:(?:one|two|three|four|five|\d+)\s*(?:x\s*)?)?(?:(?:instagram|ig)\s+)?(?:reels?|stories|story|tiktok(?: videos?)?|youtube videos?|posts?|shorts?)\b/gi,
+    ) ?? []
+  const deliverable =
+    formats.find((item) => /^(?:one|two|three|four|five|\d+)/i.test(item)) ||
+    formats[0] ||
+    backed(ai?.deliverable)
   const date =
     text
       .match(/(?:go live|post(?:ing)?|publish(?:ed)?|due to air) (?:on |by )?[^.?!]*/i)?.[0]
@@ -228,4 +233,20 @@ export function groupRows(rows: Row[]) {
     groups.set(row.a.group, group)
   }
   return [...groups.values()].sort((a, b) => b.length - a.length)
+}
+
+// Only compare individual, like-for-like USD offers that the policy already cleared to counter.
+// Amounts are measured against approved rates, independent of edits to outgoing drafts.
+export function rateGaps(group: Row[]) {
+  const counters = group
+    .filter(({ a, c }) => a.action === 'Counter' && a.comparable && a.amount > 0 && a.amount < c.rate)
+    .map(({ a, c, p }) => ({
+      id: p.id,
+      name: c.name,
+      offer: a.amount,
+      rate: c.rate,
+      cents: Math.round(c.rate * 100) - Math.round(a.amount * 100),
+    }))
+    .sort((x, y) => y.cents - x.cents)
+  return { counters, total: counters.reduce((sum, item) => sum + item.cents, 0) / 100 }
 }

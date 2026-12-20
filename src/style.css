@@ -1648,3 +1648,64 @@ form .link + .link,
     padding: 14px;
   }
 }
+.rate-gaps {
+  margin-top: 16px;
+  border-radius: 10px;
+  background: #edf6ef;
+  color: #175339;
+  font-size: 13px;
+}
+.rate-gaps summary {
+  list-style: none;
+  display: flex;
+  gap: 10px;
+  padding: 13px 15px;
+  cursor: pointer;
+  align-items: center;
+}
+.rate-gaps summary::-webkit-details-marker {
+  display: none;
+}
+.rate-gaps summary strong {
+  font-size: 21px;
+  letter-spacing: -0.7px;
+}
+.rate-gaps summary svg {
+  margin-left: auto;
+  width: 18px;
+  flex: none;
+}
+.rate-gaps[open] summary svg {
+  transform: rotate(90deg);
+}
+.rate-gaps p {
+  font-size: 12px;
+  margin: 0;
+  padding: 0 15px 10px;
+}
+.rate-gaps button {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto auto;
+  text-align: left;
+  font-size: 13px;
+  border-top: 1px solid #d5e7da;
+  padding: 10px 15px;
+  width: 100%;
+}
+.rate-gaps button:hover {
+  background: #dfede2;
+}
+@media (max-width: 550px) {
+  .rate-gaps button {
+    grid-template-columns: 1fr auto auto;
+  }
+  .rate-gaps button span {
+    grid-column: 1;
+    grid-row: 2;
+    font-size: 12px;
+  }
+  .rate-gaps button strong,
+  .rate-gaps button svg {
+    grid-row: 1/3;
+  }
+}
