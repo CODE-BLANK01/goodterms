@@ -1,0 +1,214 @@
+{
+  "gt-001": {
+    "scenario": "below rate",
+    "kind": "Paid",
+    "action": "Counter",
+    "amount": 2400,
+    "evidence": {
+      "deliverable": "one IG Reel",
+      "date": "March 17",
+      "usage": "21 days of organic use",
+      "exclusive": "no exclusivity"
+    }
+  },
+  "gt-002": {
+    "scenario": "ad license",
+    "kind": "Paid",
+    "action": "Review rights",
+    "amount": 2900,
+    "evidence": {
+      "deliverable": "one Instagram Reel",
+      "date": "March 22",
+      "usage": "paid social rights in perpetuity",
+      "exclusive": "no exclusivity"
+    }
+  },
+  "gt-003": {
+    "scenario": "commission",
+    "kind": "Affiliate",
+    "action": "Interested"
+  },
+  "gt-004": {
+    "scenario": "processing fee",
+    "kind": "Suspicious",
+    "action": "Blocked"
+  },
+  "gt-005": {
+    "scenario": "gift",
+    "kind": "Gifting",
+    "action": "Decline"
+  },
+  "gt-006": {
+    "scenario": "above rate",
+    "kind": "Paid",
+    "action": "Interested",
+    "amount": 2200,
+    "evidence": {
+      "deliverable": "One Instagram Reel",
+      "date": "February 22",
+      "usage": "30 days of organic usage",
+      "exclusive": "no exclusivity"
+    }
+  },
+  "gt-007": {
+    "scenario": "commitment",
+    "kind": "Paid",
+    "action": "Conflict",
+    "amount": 2500,
+    "evidence": {
+      "deliverable": "one Instagram Reel",
+      "date": "January 10, 2027",
+      "usage": "15 days of organic use",
+      "exclusive": "no exclusivity"
+    }
+  },
+  "gt-008": {
+    "scenario": "multi-creator",
+    "kind": "Paid",
+    "action": "Clarify",
+    "amount": 18000,
+    "evidence": {
+      "deliverable": "One Instagram Reel",
+      "date": "May 6",
+      "usage": "14 days of organic use",
+      "exclusive": "no exclusivity"
+    }
+  },
+  "gt-009": {
+    "scenario": "unclear currency",
+    "kind": "Paid",
+    "action": "Clarify",
+    "amount": 1200,
+    "evidence": {
+      "deliverable": "one Instagram Reel",
+      "date": "May 3",
+      "usage": "10 days of organic usage",
+      "exclusive": "no exclusivity"
+    }
+  },
+  "gt-010": {
+    "scenario": "expired conflict",
+    "kind": "Paid",
+    "action": "Interested",
+    "amount": 2600,
+    "evidence": {
+      "deliverable": "One Instagram Reel",
+      "date": "February 23, 2027",
+      "usage": "30 days of organic usage",
+      "exclusive": "no exclusivity"
+    }
+  },
+  "gt-011": {
+    "scenario": "unsolicited",
+    "kind": "Spam",
+    "action": "Blocked"
+  },
+  "gt-012": {
+    "scenario": "missing scope",
+    "kind": "Paid",
+    "action": "Clarify",
+    "amount": 900
+  },
+  "gt-013": {
+    "scenario": "gift with no posts",
+    "kind": "Gifting",
+    "action": "Interested"
+  },
+  "gt-014": {
+    "scenario": "affiliate declined",
+    "kind": "Affiliate",
+    "action": "Decline"
+  },
+  "gt-015": {
+    "scenario": "undisclosed currency range",
+    "kind": "Paid",
+    "action": "Clarify",
+    "evidence": {
+      "deliverable": "one Reel",
+      "date": "June 7",
+      "usage": "30 days of organic use",
+      "exclusive": "no exclusivity"
+    }
+  },
+  "gt-016": {
+    "scenario": "bundle",
+    "kind": "Paid",
+    "action": "Clarify",
+    "amount": 2800
+  },
+  "gt-017": {
+    "scenario": "paid extension",
+    "kind": "Paid",
+    "action": "Review rights",
+    "amount": 2800,
+    "evidence": {
+      "deliverable": "one Reel",
+      "date": "February 19",
+      "usage": "90 days of paid social rights",
+      "exclusive": "no exclusivity"
+    }
+  },
+  "gt-018": {
+    "scenario": "credential request",
+    "kind": "Suspicious",
+    "action": "Blocked"
+  },
+  "gt-019": {
+    "scenario": "campaign fee split",
+    "kind": "Paid",
+    "action": "Clarify",
+    "amount": 3000,
+    "evidence": {
+      "deliverable": "one Reel",
+      "date": "May 10",
+      "usage": "20 days of organic usage",
+      "exclusive": "no exclusivity"
+    }
+  },
+  "gt-020": {
+    "scenario": "organic over limit",
+    "kind": "Paid",
+    "action": "Review rights",
+    "amount": 3000,
+    "evidence": {
+      "deliverable": "one Instagram Reel",
+      "date": "May 11",
+      "usage": "60 days of organic use",
+      "exclusive": "no exclusivity"
+    }
+  },
+  "gt-021": {
+    "scenario": "inbound with no offer",
+    "kind": "Unknown",
+    "action": "Hold"
+  },
+  "gt-022": {
+    "scenario": "spam sales",
+    "kind": "Spam",
+    "action": "Blocked"
+  },
+  "gt-023": {
+    "scenario": "contract request",
+    "kind": "Paid",
+    "action": "Clarify",
+    "amount": 4200,
+    "evidence": {
+      "deliverable": "one IG Reel",
+      "date": "April 25",
+      "usage": "15 days of organic usage",
+      "exclusive": "90 days of category exclusivity"
+    }
+  },
+  "gt-024": {
+    "scenario": "matched price",
+    "kind": "Paid",
+    "action": "Interested",
+    "amount": 1900,
+    "evidence": {
+      "deliverable": "one Instagram Reel",
+      "date": "July 20",
+      "usage": "20 days of organic usage",
+      "exclusive": "no exclusivity"
+    }
+  }
+}

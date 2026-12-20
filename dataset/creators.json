@@ -1,0 +1,138 @@
+[
+  {
+    "id": 0,
+    "name": "Maya Chen",
+    "niche": "Beauty & lifestyle",
+    "rate": 3500,
+    "gifts": false,
+    "affiliate": false,
+    "rights": 30
+  },
+  {
+    "id": 1,
+    "name": "Cleo Brooks",
+    "niche": "Skincare",
+    "rate": 1900,
+    "gifts": false,
+    "affiliate": false,
+    "rights": 30
+  },
+  {
+    "id": 2,
+    "name": "Theo Miles",
+    "niche": "Travel & fitness",
+    "rate": 2000,
+    "gifts": false,
+    "affiliate": false,
+    "rights": 30,
+    "conflict": "Skincare exclusivity through January 31, 2027"
+  },
+  {
+    "id": 3,
+    "name": "Nina Reyes",
+    "niche": "Beauty",
+    "rate": 1800,
+    "gifts": true,
+    "affiliate": true,
+    "rights": 30
+  },
+  {
+    "id": 4,
+    "name": "Lily Hart",
+    "niche": "Fashion",
+    "rate": 3200,
+    "gifts": true,
+    "affiliate": false,
+    "rights": 30
+  },
+  {
+    "id": 5,
+    "name": "Arjun Rao",
+    "niche": "Wellness",
+    "rate": 1600,
+    "gifts": false,
+    "affiliate": false,
+    "rights": 30
+  },
+  {
+    "id": 6,
+    "name": "Sofia Diaz",
+    "niche": "Travel",
+    "rate": 1850,
+    "gifts": true,
+    "affiliate": false,
+    "rights": 30
+  },
+  {
+    "id": 7,
+    "name": "Jordan Cole",
+    "niche": "Fitness",
+    "rate": 2000,
+    "gifts": true,
+    "affiliate": false,
+    "rights": 30
+  },
+  {
+    "id": 8,
+    "name": "Ruby Lane",
+    "niche": "Fashion",
+    "rate": 2900,
+    "gifts": true,
+    "affiliate": false,
+    "rights": 30
+  },
+  {
+    "id": 9,
+    "name": "Hana Nguyen",
+    "niche": "Beauty",
+    "rate": 1700,
+    "gifts": false,
+    "affiliate": true,
+    "rights": 30
+  },
+  {
+    "id": 10,
+    "name": "Eli Ross",
+    "niche": "Travel",
+    "rate": 2500,
+    "gifts": false,
+    "affiliate": true,
+    "rights": 30
+  },
+  {
+    "id": 11,
+    "name": "Ava Ellis",
+    "niche": "Wellness",
+    "rate": 1750,
+    "gifts": false,
+    "affiliate": true,
+    "rights": 30
+  },
+  {
+    "id": 12,
+    "name": "Kai Park",
+    "niche": "Lifestyle",
+    "rate": 1500,
+    "gifts": false,
+    "affiliate": false,
+    "rights": 30
+  },
+  {
+    "id": 13,
+    "name": "Isla Reed",
+    "niche": "Skincare",
+    "rate": 2000,
+    "gifts": true,
+    "affiliate": false,
+    "rights": 30
+  },
+  {
+    "id": 14,
+    "name": "Leila Noor",
+    "niche": "Fashion",
+    "rate": 1900,
+    "gifts": false,
+    "affiliate": false,
+    "rights": 30
+  }
+]
