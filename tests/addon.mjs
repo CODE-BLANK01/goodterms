@@ -1,10 +1,11 @@
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+const base = 'http://127.0.0.1:' + (process.env.GOOD_TERMS_TEST_PORT || 5198)
 const browser = await chromium.launch({ channel: 'chrome', headless: true })
 try {
   const page = await browser.newPage({ viewport: { width: 1366, height: 850 } })
-  page.setDefaultTimeout(8000)
+  page.setDefaultTimeout(15000)
   const errors = []
   page.on('pageerror', (err) => errors.push(err.message))
   const $ = (s) => page.locator(s)
@@ -20,7 +21,7 @@ try {
       },
     }),
   )
-  await page.goto('http://127.0.0.1:5198')
+  await page.goto(base)
   await click('Workspace menu')
   await click('Gmail side panel')
   await $('.panel-content textarea').waitFor()

@@ -14,6 +14,8 @@
     "batch": "node --experimental-strip-types server/batch.ts",
     "build:addon": "node --experimental-strip-types server/build-addon.ts",
     "demo": "vite --host 127.0.0.1 --port 5198 --strictPort",
+    "verify": "npm test && npm run --silent evaluate && npm run build && node tests/verify.mjs",
+    "test:demo": "node tests/demo.mjs",
     "test:browser": "npm run build:addon && node tests/browser.mjs && node tests/workspace.mjs && node tests/addon.mjs && node tests/evaluation.mjs",
     "cache": "node --experimental-strip-types server/seed-cache.ts",
     "evaluate": "node --experimental-strip-types server/evaluate.ts"

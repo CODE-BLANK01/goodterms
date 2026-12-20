@@ -1,5 +1,6 @@
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
+const base = 'http://127.0.0.1:' + (process.env.GOOD_TERMS_TEST_PORT || 5198)
 const browser = await chromium.launch({ channel: 'chrome', headless: true })
 try {
   const page = await browser.newPage({ viewport: { width: 1366, height: 850 } })
@@ -31,7 +32,7 @@ try {
     await route.fulfill({ json: { output: req.draft + '!' } })
   })
   await page.clock.install()
-  await page.goto('http://127.0.0.1:5198')
+  await page.goto(base)
   await viaMenu('Create workspace')
   await page.getByLabel('Workspace name').fill('North Studio')
   await page.getByLabel('Sign replies as').fill('Jamie')
