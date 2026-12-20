@@ -1,0 +1,354 @@
+{
+  "solra-0": {
+    "model": "gemma3:4b",
+    "body": "Hi Maya,\n\nWe’d love to partner with you for Solra’s January launch of our new daily sunscreen. We’re looking for one Instagram Reel to go live on January 22.\n\nOur budget is $2,000 USD, with 30 days of organic usage and no exclusivity. Would you be interested?\n\nBest,\nSam",
+    "insight": {
+      "category": "Paid",
+      "budget": "$2,000 USD",
+      "deliverable": "one Instagram Reel",
+      "date": "January 22",
+      "usage": "30 days of organic usage",
+      "exclusive": "no exclusivity",
+      "campaign": "January launch",
+      "reason": "Clear budget, deliverable, and date provided."
+    },
+    "base": "Hi Sam,\n\nThanks for thinking of Maya for Solra’s January launch! For one Instagram Reel with 30 days of organic usage, Maya’s rate is $3,500 USD.\n\nIs there room to meet that rate? We’d love to see the creative brief.\n\nBest,\nAlex",
+    "suggested": "Hi Sam,\n\nThanks so much for thinking of Maya for Solra’s January launch! For one Instagram Reel with 30 days of organic usage, Maya’s rate is $3,500 USD.\n\nIs there room to meet that rate? We’d absolutely love to see the creative brief.\n\nBest,\nAlex"
+  },
+  "forma": {
+    "model": "gemma3:4b",
+    "body": "Hi Lily,\n\nWe’d love to gift you the new Forma studio collection. No posting required. Can we send over the lookbook?\n\nThanks,\nLiv",
+    "insight": {
+      "category": "Gifting",
+      "budget": "",
+      "deliverable": "lookbook",
+      "date": "",
+      "usage": "",
+      "exclusive": "",
+      "campaign": "",
+      "reason": "Gift offer with no posting requirements."
+    },
+    "base": "Hi Liv,\n\nThanks for thinking of Lily! We’d love to see the lookbook. Could you confirm whether there are any content or usage expectations?\n\nBest,\nAlex",
+    "suggested": "Hi Liv,\n\nThanks for thinking of Lily! We’d love to see the lookbook. Could you confirm whether there are any content or usage expectations?\n\nBest,\nAlex"
+  },
+  "arc": {
+    "model": "gemma3:4b",
+    "body": "Hi Jordan,\n\nWe’re planning the Spring running series and love your training diaries. Would you be up for one Instagram Reel on March 5? Our budget is $3,000 USD for 30 days of organic use with no exclusivity.\n\nThanks,\nJules",
+    "insight": {
+      "category": "Paid",
+      "budget": "$3,000 USD",
+      "deliverable": "one Instagram Reel",
+      "date": "March 5",
+      "usage": "30 days of organic use",
+      "exclusive": "no exclusivity",
+      "campaign": "Spring running series",
+      "reason": "Clear budget and deliverable details provided."
+    },
+    "base": "Hi Jules,\n\nThanks for including Jordan in Arc Studio’s Spring running series. This sounds like a great fit! Could you share the creative brief and approval timeline so we can check availability?\n\nBest,\nAlex",
+    "suggested": "Hi Jules,\n\nThanks so much for including Jordan in Arc Studio’s Spring running series. This sounds like a fantastic fit! Could you share the creative brief and approval timeline so we can check availability?\n\nBest,\nAlex"
+  },
+  "solra-1": {
+    "model": "gemma3:4b",
+    "body": "Hi Cleo,\n\nWe’d love to partner with you for Solra’s January launch of our new daily sunscreen. We’re looking for one Instagram Reel to go live on January 22.\n\nOur budget is $2,000 USD, with perpetual paid social rights and no exclusivity. Would you be interested?\n\nBest,\nSam",
+    "insight": {
+      "category": "Paid",
+      "budget": "$2,000 USD",
+      "deliverable": "one Instagram Reel",
+      "date": "January 22",
+      "usage": "perpetual paid social rights",
+      "exclusive": "no exclusivity",
+      "campaign": "January launch",
+      "reason": "Clear budget, deliverable, and date provided."
+    },
+    "base": "Hi Sam,\n\nThanks for considering Cleo for Solra. Would you be open to 30 days of organic use instead? If paid distribution is important, could you share the platforms, territories and licensing budget?\n\nBest,\nAlex",
+    "suggested": "Hi Sam,\n\nIt’s lovely to hear you’re considering Cleo for Solra! Would you be open to 30 days of organic use instead? If paid distribution is important, could you share the platforms, territories and licensing budget?\n\nBest,\nAlex"
+  },
+  "muse": {
+    "model": "gemma3:4b",
+    "body": "Hi Hana,\n\nWe’d love to invite you to the Muse affiliate program with a 15% commission on sales. Would you be interested in learning more?\n\nThanks,\nKim",
+    "insight": {
+      "category": "Affiliate",
+      "budget": "",
+      "deliverable": "",
+      "date": "",
+      "usage": "",
+      "exclusive": "",
+      "campaign": "",
+      "reason": "Invitation to affiliate program with commission details."
+    },
+    "base": "Hi Kim,\n\nThanks for considering Hana. Could you share the attribution window, payout schedule and any posting requirements for the program?\n\nBest,\nAlex",
+    "suggested": "Hi Kim,\n\nThanks so much for considering Hana. I’d really appreciate it if you could share the attribution window, payout schedule and any posting requirements for the program?\n\nBest,\nAlex"
+  },
+  "solra-2": {
+    "model": "gemma3:4b",
+    "body": "Hi Theo,\n\nWe’d love to partner with you for Solra’s January launch of our new daily sunscreen. We’re looking for one Instagram Reel to go live on January 22.\n\nOur budget is $2,000 USD, with 30 days of organic usage and no exclusivity. Would you be interested?\n\nBest,\nSam",
+    "insight": {
+      "category": "Paid",
+      "budget": "$2,000 USD",
+      "deliverable": "one Instagram Reel",
+      "date": "January 22",
+      "usage": "30 days of organic usage",
+      "exclusive": "no exclusivity",
+      "campaign": "January launch",
+      "reason": "Clear budget, deliverable, and date provided."
+    },
+    "base": "",
+    "suggested": ""
+  },
+  "field": {
+    "model": "gemma3:4b",
+    "body": "Hi Sofia,\n\nWe’re casting for a weekend travel campaign. Could you share your rates for two TikTok videos to go live on February 12? We’d love to explore paid usage.\n\nThanks,\nAlex",
+    "insight": {
+      "category": "Paid",
+      "budget": "rates",
+      "deliverable": "two TikTok videos",
+      "date": "February 12",
+      "usage": "paid usage",
+      "exclusive": "",
+      "campaign": "weekend travel campaign",
+      "reason": "Budget and deliverable are present."
+    },
+    "base": "Hi Alex,\n\nThanks for considering Sofia for Fieldwork. Would you be open to 30 days of organic use instead? If paid distribution is important, could you share the platforms, territories and licensing budget?\n\nBest,\nAlex",
+    "suggested": "Hi Alex,\n\nThanks so much for considering Sofia for Fieldwork. Would you be open to 30 days of organic use instead? If paid distribution is important, could you share the platforms, territories and licensing budget?\n\nBest,\nAlex"
+  },
+  "nova": {
+    "model": "gemma3:4b",
+    "body": "Hi Kai,\n\nYou have been selected for a $6,000 USD sponsorship! Pay a refundable processing fee today to unlock your payout.\n\nThanks,\nAlex",
+    "insight": {
+      "category": "Paid",
+      "budget": "$6,000 USD",
+      "deliverable": "",
+      "date": "",
+      "usage": "",
+      "exclusive": "",
+      "campaign": "",
+      "reason": "Budget is present."
+    },
+    "base": "",
+    "suggested": ""
+  },
+  "rove": {
+    "model": "gemma3:4b",
+    "body": "Hi Nina,\n\nWe’d love you to join the coastal edit. Our budget is $2,500 USD for one Instagram Reel on February 20, 30 days of organic usage and no exclusivity.\n\nThanks,\nAlex",
+    "insight": {
+      "category": "Paid",
+      "budget": "$2,500 USD",
+      "deliverable": "one Instagram Reel",
+      "date": "February 20",
+      "usage": "30 days of organic usage",
+      "exclusive": "no exclusivity",
+      "campaign": "coastal edit",
+      "reason": "Budget and scope are present."
+    },
+    "base": "Hi Alex,\n\nThanks for including Nina in Rove’s coastal edit. This sounds like a great fit! Could you share the creative brief and approval timeline so we can check availability?\n\nBest,\nAlex",
+    "suggested": "Hi Alex,\n\nIt’s so lovely to see Nina featured in Rove’s coastal edit – that sounds absolutely fantastic! Would you be able to share the creative brief and approval timeline with us so we can check availability?\n\nBest,\nAlex"
+  },
+  "sale": {
+    "model": "gemma3:4b",
+    "body": "Hi Arjun,\n\nBuy followers now and get 50% off. Unsubscribe below.\n\nThanks,\nKim",
+    "insight": {
+      "category": "Paid",
+      "budget": "",
+      "deliverable": "",
+      "date": "",
+      "usage": "",
+      "exclusive": "",
+      "campaign": "",
+      "reason": "Offer of discounted followers is present."
+    },
+    "base": "",
+    "suggested": ""
+  },
+  "solra-3": {
+    "model": "gemma3:4b",
+    "body": "Hi Nina,\n\nWe’d love to partner with you for Solra’s January launch of our new daily sunscreen. We’re looking for one Instagram Reel to go live on January 22.\n\nOur budget is $2,000 USD, with 30 days of organic usage and no exclusivity. Would you be interested?\n\nBest,\nSam",
+    "insight": {
+      "category": "Paid",
+      "budget": "$2,000 USD",
+      "deliverable": "one Instagram Reel",
+      "date": "January 22",
+      "usage": "30 days of organic usage",
+      "exclusive": "no exclusivity",
+      "campaign": "",
+      "reason": "Clear budget, deliverable, date, usage, and exclusivity details provided."
+    },
+    "base": "Hi Sam,\n\nThanks for including Nina in Solra’s January launch. This sounds like a great fit! Could you share the creative brief and approval timeline so we can check availability?\n\nBest,\nAlex",
+    "suggested": "Hi Sam,\n\nThanks so much for including Nina in Solra’s January launch. This sounds like a fantastic fit! Could you share the creative brief and approval timeline so we can check availability?\n\nBest,\nAlex"
+  },
+  "solra-4": {
+    "model": "gemma3:4b",
+    "body": "Hi Lily,\n\nWe’d love to partner with you for Solra’s January launch of our new daily sunscreen. We’re looking for one Instagram Reel to go live on January 22.\n\nOur budget is $2,000 USD, with 30 days of organic usage and no exclusivity. Would you be interested?\n\nBest,\nSam",
+    "insight": {
+      "category": "Paid",
+      "budget": "$2,000 USD",
+      "deliverable": "one Instagram Reel",
+      "date": "January 22",
+      "usage": "30 days of organic usage",
+      "exclusive": "no exclusivity",
+      "campaign": "January launch",
+      "reason": "Clear budget, deliverable, and date provided."
+    },
+    "base": "Hi Sam,\n\nThanks for thinking of Lily for Solra’s January launch! For one Instagram Reel with 30 days of organic usage, Lily’s rate is $3,200 USD.\n\nIs there room to meet that rate? We’d love to see the creative brief.\n\nBest,\nAlex",
+    "suggested": "Hi Sam,\n\nThanks so much for thinking of Lily for Solra’s January launch! For one Instagram Reel with 30 days of organic usage, Lily’s rate is $3,200 USD.\n\nIs there room to meet that rate? We’d absolutely love to see the creative brief.\n\nBest,\nAlex"
+  },
+  "solra-5": {
+    "model": "gemma3:4b",
+    "body": "Hi Arjun,\n\nWe’d love to partner with you for Solra’s January launch of our new daily sunscreen. We’re looking for one Instagram Reel to go live on January 22.\n\nOur budget is $2,000 USD, with 30 days of organic usage and no exclusivity. Would you be interested?\n\nBest,\nSam",
+    "insight": {
+      "category": "Paid",
+      "budget": "$2,000 USD",
+      "deliverable": "one Instagram Reel",
+      "date": "January 22",
+      "usage": "30 days of organic usage",
+      "exclusive": "no exclusivity",
+      "campaign": "January launch",
+      "reason": "Clear budget, deliverable, and date provided."
+    },
+    "base": "Hi Sam,\n\nThanks for including Arjun in Solra’s January launch. This sounds like a great fit! Could you share the creative brief and approval timeline so we can check availability?\n\nBest,\nAlex",
+    "suggested": "Hi Sam,\n\nThanks so much for including Arjun in Solra’s January launch. This sounds like a fantastic fit! Could you share the creative brief and approval timeline so we can check availability?\n\nBest,\nAlex"
+  },
+  "solra-6": {
+    "model": "gemma3:4b",
+    "body": "Hi Sofia,\n\nWe’d love to partner with you for Solra’s January launch of our new daily sunscreen. We’re looking for one Instagram Reel to go live on January 22.\n\nOur budget is $2,000 USD, with 30 days of organic usage and no exclusivity. Would you be interested?\n\nBest,\nSam",
+    "insight": {
+      "category": "Paid",
+      "budget": "$2,000 USD",
+      "deliverable": "one Instagram Reel",
+      "date": "January 22",
+      "usage": "30 days of organic usage",
+      "exclusive": "no exclusivity",
+      "campaign": "",
+      "reason": "Clear budget, deliverable, date, usage, and exclusivity details provided."
+    },
+    "base": "Hi Sam,\n\nThanks for including Sofia in Solra’s January launch. This sounds like a great fit! Could you share the creative brief and approval timeline so we can check availability?\n\nBest,\nAlex",
+    "suggested": "Hi Sam,\n\nThanks so much for including Sofia in Solra’s January launch. This sounds like a fantastic fit! Could you share the creative brief and approval timeline so we can check availability?\n\nBest,\nAlex"
+  },
+  "solra-7": {
+    "model": "gemma3:4b",
+    "body": "Hi Jordan,\n\nWe’d love to partner with you for Solra’s January launch of our new daily sunscreen. We’re looking for one Instagram Reel to go live on January 22.\n\nOur budget is $2,000 USD, with 30 days of organic usage and no exclusivity. Would you be interested?\n\nBest,\nSam",
+    "insight": {
+      "category": "Paid",
+      "budget": "$2,000 USD",
+      "deliverable": "one Instagram Reel",
+      "date": "January 22",
+      "usage": "30 days of organic usage",
+      "exclusive": "no exclusivity",
+      "campaign": "January launch",
+      "reason": "Clear budget, deliverable, and date provided."
+    },
+    "base": "Hi Sam,\n\nThanks for including Jordan in Solra’s January launch. This sounds like a great fit! Could you share the creative brief and approval timeline so we can check availability?\n\nBest,\nAlex",
+    "suggested": "Hi Sam,\n\nThanks so much for including Jordan in Solra’s January launch. This sounds like a fantastic fit! Could you share the creative brief and approval timeline so we can check availability?\n\nBest,\nAlex"
+  },
+  "solra-8": {
+    "model": "gemma3:4b",
+    "body": "Hi Ruby,\n\nWe’d love to partner with you for Solra’s January launch of our new daily sunscreen. We’re looking for one Instagram Reel to go live on January 22.\n\nOur budget is $2,000 USD, with 30 days of organic usage and no exclusivity. Would you be interested?\n\nBest,\nSam",
+    "insight": {
+      "category": "Paid",
+      "budget": "$2,000 USD",
+      "deliverable": "one Instagram Reel",
+      "date": "January 22",
+      "usage": "30 days of organic usage",
+      "exclusive": "no exclusivity",
+      "campaign": "January launch",
+      "reason": "Clear budget, deliverable, and date provided."
+    },
+    "base": "Hi Sam,\n\nThanks for thinking of Ruby for Solra’s January launch! For one Instagram Reel with 30 days of organic usage, Ruby’s rate is $2,900 USD.\n\nIs there room to meet that rate? We’d love to see the creative brief.\n\nBest,\nAlex",
+    "suggested": "Hi Sam,\n\nThanks so much for thinking of Ruby for Solra’s January launch! For one Instagram Reel with 30 days of organic usage, Ruby’s rate is $2,900 USD.\n\nIs there room to meet that rate? We’d absolutely love to see the creative brief.\n\nBest,\nAlex"
+  },
+  "solra-9": {
+    "model": "gemma3:4b",
+    "body": "Hi Hana,\n\nWe’d love to partner with you for Solra’s January launch of our new daily sunscreen. We’re looking for one Instagram Reel to go live on January 22.\n\nOur budget is $2,000 USD, with 30 days of organic usage and no exclusivity. Would you be interested?\n\nBest,\nSam",
+    "insight": {
+      "category": "Paid",
+      "budget": "$2,000 USD",
+      "deliverable": "one Instagram Reel",
+      "date": "January 22",
+      "usage": "30 days of organic usage",
+      "exclusive": "no exclusivity",
+      "campaign": "",
+      "reason": "Clear budget, deliverable, date, usage, and exclusivity details provided."
+    },
+    "base": "Hi Sam,\n\nThanks for including Hana in Solra’s January launch. This sounds like a great fit! Could you share the creative brief and approval timeline so we can check availability?\n\nBest,\nAlex",
+    "suggested": "Hi Sam,\n\nThanks so much for including Hana in Solra’s January launch. This sounds like a fantastic fit! Could you share the creative brief and approval timeline so we can check availability?\n\nBest,\nAlex"
+  },
+  "solra-10": {
+    "model": "gemma3:4b",
+    "body": "Hi Eli,\n\nWe’d love to partner with you for Solra’s January launch of our new daily sunscreen. We’re looking for one Instagram Reel to go live on January 22.\n\nOur budget is $2,000 USD, with 30 days of organic usage and no exclusivity. Would you be interested?\n\nBest,\nSam",
+    "insight": {
+      "category": "Paid",
+      "budget": "$2,000 USD",
+      "deliverable": "one Instagram Reel",
+      "date": "January 22",
+      "usage": "30 days of organic usage",
+      "exclusive": "no exclusivity",
+      "campaign": "January launch",
+      "reason": "Clear budget, deliverable, and date provided."
+    },
+    "base": "Hi Sam,\n\nThanks for thinking of Eli for Solra’s January launch! For one Instagram Reel with 30 days of organic usage, Eli’s rate is $2,500 USD.\n\nIs there room to meet that rate? We’d love to see the creative brief.\n\nBest,\nAlex",
+    "suggested": "Hi Sam,\n\nThanks so much for thinking of Eli for Solra’s January launch! For one Instagram Reel with 30 days of organic usage, Eli’s rate is $2,500 USD.\n\nIs there room to meet that rate? We’d absolutely love to see the creative brief.\n\nBest,\nAlex"
+  },
+  "solra-11": {
+    "model": "gemma3:4b",
+    "body": "Hi Ava,\n\nWe’d love to partner with you for Solra’s January launch of our new daily sunscreen. We’re looking for one Instagram Reel to go live on January 22.\n\nOur budget is $2,000 USD, with 30 days of organic usage and no exclusivity. Would you be interested?\n\nBest,\nSam",
+    "insight": {
+      "category": "Paid",
+      "budget": "$2,000 USD",
+      "deliverable": "one Instagram Reel",
+      "date": "January 22",
+      "usage": "30 days of organic usage",
+      "exclusive": "no exclusivity",
+      "campaign": "January launch",
+      "reason": "Clear budget, deliverable, and date provided."
+    },
+    "base": "Hi Sam,\n\nThanks for including Ava in Solra’s January launch. This sounds like a great fit! Could you share the creative brief and approval timeline so we can check availability?\n\nBest,\nAlex",
+    "suggested": "Hi Sam,\n\nThanks so much for including Ava in Solra’s January launch. This sounds like a fantastic fit! Could you share the creative brief and approval timeline so we can check availability?\n\nBest,\nAlex"
+  },
+  "solra-12": {
+    "model": "gemma3:4b",
+    "body": "Hi Kai,\n\nWe’d love to partner with you for Solra’s January launch of our new daily sunscreen. We’re looking for one Instagram Reel to go live on January 22.\n\nOur budget is $2,000 USD, with 30 days of organic usage and no exclusivity. Would you be interested?\n\nBest,\nSam",
+    "insight": {
+      "category": "Paid",
+      "budget": "$2,000 USD",
+      "deliverable": "one Instagram Reel",
+      "date": "January 22",
+      "usage": "30 days of organic usage",
+      "exclusive": "no exclusivity",
+      "campaign": "",
+      "reason": "Clear budget, deliverable, date, usage, and exclusivity details provided."
+    },
+    "base": "Hi Sam,\n\nThanks for including Kai in Solra’s January launch. This sounds like a great fit! Could you share the creative brief and approval timeline so we can check availability?\n\nBest,\nAlex",
+    "suggested": "Hi Sam,\n\nThanks so much for including Kai in Solra’s January launch. This sounds like a fantastic fit! Could you share the creative brief and approval timeline so we can check availability?\n\nBest,\nAlex"
+  },
+  "solra-13": {
+    "model": "gemma3:4b",
+    "body": "Hi Isla,\n\nWe’d love to partner with you for Solra’s January launch of our new daily sunscreen. We’re looking for one Instagram Reel to go live on January 22.\n\nOur budget is $2,000 USD, with 30 days of organic usage and no exclusivity. Would you be interested?\n\nBest,\nSam",
+    "insight": {
+      "category": "Paid",
+      "budget": "$2,000 USD",
+      "deliverable": "one Instagram Reel",
+      "date": "January 22",
+      "usage": "30 days of organic usage",
+      "exclusive": "no exclusivity",
+      "campaign": "January launch",
+      "reason": "Clear budget, deliverable, and date provided."
+    },
+    "base": "Hi Sam,\n\nThanks for including Isla in Solra’s January launch. This sounds like a great fit! Could you share the creative brief and approval timeline so we can check availability?\n\nBest,\nAlex",
+    "suggested": "Hi Sam,\n\nThanks so much for including Isla in Solra’s January launch. This sounds like a fantastic fit! Could you share the creative brief and approval timeline so we can check availability?\n\nBest,\nAlex"
+  },
+  "solra-14": {
+    "model": "gemma3:4b",
+    "body": "Hi Leila,\n\nWe’d love to partner with you for Solra’s January launch of our new daily sunscreen. We’re looking for one Instagram Reel to go live on January 22.\n\nOur budget is $2,000 USD, with 30 days of organic usage and no exclusivity. Would you be interested?\n\nBest,\nSam",
+    "insight": {
+      "category": "Paid",
+      "budget": "$2,000 USD",
+      "deliverable": "one Instagram Reel",
+      "date": "January 22",
+      "usage": "30 days of organic usage",
+      "exclusive": "no exclusivity",
+      "campaign": "January launch",
+      "reason": "Clear budget, deliverable, and date provided."
+    },
+    "base": "Hi Sam,\n\nThanks for including Leila in Solra’s January launch. This sounds like a great fit! Could you share the creative brief and approval timeline so we can check availability?\n\nBest,\nAlex",
+    "suggested": "Hi Sam,\n\nThanks so much for including Leila in Solra’s January launch. This sounds like a fantastic fit! Could you share the creative brief and approval timeline so we can check availability?\n\nBest,\nAlex"
+  }
+}
