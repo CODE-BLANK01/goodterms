@@ -1,9 +1,22 @@
 import type { Pitch } from './data.ts'
-import { facts } from './engine.ts'
+import { keepsTerms } from './terms.ts'
+import { verifyDraft } from './verify.ts'
+import { facts, type Row } from './engine.ts'
 
 export type Workspace = 'sample' | 'personal'
 export type Identity = { team: string; signature: string }
-export type ThreadMeta = { note?: string; wakeAt?: number; seenRevision?: number }
+export type Audit = {
+  value: string
+  base: string
+  source: string
+  issues: { quote: string; problem: string }[]
+}
+export function draftChecks({ c, a }: Row, value: string, saved?: Audit) {
+  const audit = saved?.base === a.draft && saved.value === value ? saved : undefined
+  const issues = a.draft ? verifyDraft(value, c, a) : []
+  return { audit, issues, blocked: !!(issues.length || audit?.issues.length) }
+}
+export type ThreadMeta = { audit?: Audit; note?: string; wakeAt?: number; seenRevision?: number }
 export const workspaceKey = 'goodterms.active'
 export const storageKey = (workspace: Workspace) =>
   workspace === 'sample' ? 'first-reply.inbox.v1' : 'goodterms.personal.v1'
@@ -48,7 +61,7 @@ export function changes(p: Pitch) {
     exclusive: 'Exclusivity',
   }
   return (Object.keys(labels) as (keyof typeof labels)[])
-    .filter((k) => from[k].toLowerCase() !== to[k].toLowerCase())
+    .filter((k) => (!keepsTerms(p) || !!to[k]) && from[k].toLowerCase() !== to[k].toLowerCase())
     .map((k) => ({ label: labels[k], old: from[k] || 'Not stated', current: to[k] || 'Not stated' }))
 }
 export function hasNewTerms(p: Pitch, revision?: number) {

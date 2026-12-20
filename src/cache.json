@@ -60,8 +60,8 @@
       "campaign": "January launch",
       "reason": "Clear budget, deliverable, and date provided."
     },
-    "base": "Hi Sam,\n\nThanks for considering Cleo for Solra. Would you be open to 30 days of organic use instead? If paid distribution is important, could you share the platforms, territories and licensing budget?\n\nBest,\nAlex",
-    "suggested": "Hi Sam,\n\nIt’s lovely to hear you’re considering Cleo for Solra! Would you be open to 30 days of organic use instead? If paid distribution is important, could you share the platforms, territories and licensing budget?\n\nBest,\nAlex"
+    "base": "Hi Sam,\n\nThanks for thinking of Cleo for Solra’s January launch!\n\nWould you be open to $2,000 USD for one Instagram Reel with 30 days of organic use only?\n\nPaid usage would require a separate license. Which platforms and territories do you have in mind, and what budget is available for a limited license?\n\nBest,\nAlex",
+    "suggested": ""
   },
   "muse": {
     "model": "gemma3:4b",
@@ -108,8 +108,8 @@
       "campaign": "weekend travel campaign",
       "reason": "Budget and deliverable are present."
     },
-    "base": "Hi Alex,\n\nThanks for considering Sofia for Fieldwork. Would you be open to 30 days of organic use instead? If paid distribution is important, could you share the platforms, territories and licensing budget?\n\nBest,\nAlex",
-    "suggested": "Hi Alex,\n\nThanks so much for considering Sofia for Fieldwork. Would you be open to 30 days of organic use instead? If paid distribution is important, could you share the platforms, territories and licensing budget?\n\nBest,\nAlex"
+    "base": "Hi Alex,\n\nThanks for thinking of Sofia for Fieldwork’s weekend travel campaign!\n\nWould you be open to 30 days of organic use instead?\n\nPaid usage would require a separate license. Which platforms and territories do you have in mind, and what budget is available for a limited license?\n\nBest,\nAlex",
+    "suggested": ""
   },
   "nova": {
     "model": "gemma3:4b",

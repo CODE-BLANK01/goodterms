@@ -1,3 +1,4 @@
+import { signals, keepsTerms } from './terms.ts'
 import type { Creator, Pitch } from './data.ts'
 
 export const usd = (n: number) => '$' + n.toLocaleString('en-US', { maximumFractionDigits: 2 })
@@ -67,14 +68,21 @@ export function facts(p: Pitch) {
       .join(' ')
       .match(calendar)?.[0] ||
     ''
+  const risk = signals(p)
   const usages =
     text.match(
       /(?:\d+\s*[- ]?days?(?: of)?\s+|perpetual |unlimited |in perpetuity )?(?:paid (?:social|ads?|media|usage)|organic|whitelisting|ad rights)(?: (?:usage|use|rights))?(?: for \d+ days| in perpetuity)?/gi,
     ) ?? []
+  const adUsage = usages.find(
+    (u) =>
+      /paid|perpetual|unlimited|whitelisting|ad rights|perpetuity/i.test(u) &&
+      (!risk.excluded || risk.paid.toLowerCase().includes(u.toLowerCase())),
+  )
   const usage =
-    usages.find((u) => /paid|perpetual|unlimited|whitelisting|ad rights|perpetuity/i.test(u)) ||
-    usages[0] ||
-    backed(ai?.usage)
+    adUsage ||
+    risk.paid ||
+    usages.find((u) => /organic/i.test(u)) ||
+    (!risk.excluded ? backed(ai?.usage) : '')
   const exclusive =
     text.match(/(?:no |\d+[- ]days?(?: of)? )?(?:category )?exclusivity|non-exclusive/i)?.[0] ||
     backed(ai?.exclusive)
@@ -83,8 +91,14 @@ export function facts(p: Pitch) {
     backed(ai?.campaign) ||
     p.subject.match(/(?:\b[\w'-]+ ){1,3}(?:launch|campaign|drop|release)\b/i)?.[0] ||
     ''
+  let priorScope = false
+  if (keepsTerms(p)) {
+    const previous = signals({ ...p, body: p.history!.at(-1)!, insight: undefined })
+    if ((previous.paid && !risk.paid && !risk.excluded) || (previous.extra && !risk.extra))
+      priorScope = true
+  }
   const evidence = { budget, deliverable, date, usage, exclusive }
-  return { kind, amount, comparable, campaign, evidence }
+  return { kind, amount, comparable, campaign, evidence, risk, priorScope }
 }
 export function analyze(p: Pitch, c: Creator) {
   const f = facts(p),
@@ -98,7 +112,9 @@ export function analyze(p: Pitch, c: Creator) {
     )
   const days = Number(e.usage.match(/\d+/)?.[0])
   const rights =
-    /paid|whitelisting|perpetual|unlimited|perpetuity|ad rights/i.test(e.usage) || days > c.rights
+    !!f.risk.paid ||
+    /paid|whitelisting|perpetual|unlimited|perpetuity|ad rights/i.test(e.usage) ||
+    days > c.rights
   const cleanEx = /^no |non-exclusive/i.test(e.exclusive)
   const flags: string[] = []
   if (!single) flags.push('the exact content scope')
@@ -171,13 +187,69 @@ export function analyze(p: Pitch, c: Creator) {
           `Thanks for thinking of ${first}. We’re passing on ${offer} at the moment, but we’d be happy to hear about future paid opportunities.`,
         )
   }
-  if (rights)
+  if (rights) {
+    const paid = !!f.risk.paid || /paid|whitelisting|ad rights/i.test(e.usage)
+    const scoped =
+      single &&
+      amount >= c.rate &&
+      comparable &&
+      !f.risk.extra &&
+      !f.risk.uncertain &&
+      !f.priorScope &&
+      cleanEx
+    const ask = scoped
+      ? 'Would you be open to ' +
+        usd(amount) +
+        ' USD for one Instagram Reel with ' +
+        c.rights +
+        ' days of organic use only?'
+      : 'Would you be open to ' + c.rights + ' days of organic use instead?'
+    const scope = f.risk.extra
+      ? ' Could you also confirm the scope and budget for the additional assets?'
+      : ''
+    const next = paid
+      ? 'Paid usage would require a separate license. Which platforms and territories do you have in mind, and what budget is available for a limited license?'
+      : 'Could you share the channels and any flexibility on the usage period?'
     return result(
       'Review rights',
       'Negotiate usage rights',
-      `The request includes “${e.usage}”. ${first} allows up to ${c.rights} days of organic use. Paid use needs a separate license.`,
-      `Thanks for considering ${first} for ${p.brand}. Would you be open to ${c.rights} days of organic use instead? If paid distribution is important, could you share the platforms, territories and licensing budget?`,
+      (scoped ? 'The fee meets the base rate for one Reel. ' : '') +
+        'The request includes “' +
+        e.usage +
+        '”. ' +
+        first +
+        ' allows up to ' +
+        c.rights +
+        ' days of organic use.' +
+        (paid ? ' Paid use needs a separate license.' : ''),
+      'Thanks for thinking of ' +
+        first +
+        ' for ' +
+        p.brand +
+        (f.campaign ? '’s ' + f.campaign : '') +
+        '!\n\n' +
+        ask +
+        '\n\n' +
+        next +
+        scope,
     )
+  }
+  if (f.risk.extra || f.risk.uncertain || f.priorScope) {
+    return result(
+      'Clarify',
+      f.risk.extra ? 'Clarify additional work' : 'Clarify the request',
+      f.priorScope
+        ? 'The previous offer included advertising or additional work. Confirm whether it still applies.'
+        : 'Check the scope before quoting. The brand wrote “' +
+            (f.risk.extra || f.risk.uncertain) +
+            '”.',
+      'Thanks for considering ' +
+        first +
+        ' for ' +
+        p.brand +
+        '. Could you confirm the complete list of deliverables, how they’ll be used and the budget for any additional work?',
+    )
+  }
   if (flags.length)
     return result(
       'Clarify',

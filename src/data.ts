@@ -55,10 +55,13 @@ export type Pitch = {
   inReplyTo?: string
   previousMessageIds?: string[]
   history?: string[]
+  sourceModel?: string
   generated?: { base: string; suggested: string }
   insight?: Insight
 }
 export type Insight = {
+  risks?: import('./terms.ts').Risk[]
+  strategy?: string
   category: string
   budget: string
   deliverable: string

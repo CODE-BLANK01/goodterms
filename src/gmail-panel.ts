@@ -1,5 +1,6 @@
 import type { Creator, Pitch } from './data.ts'
 import { analyze, usd } from './engine.ts'
+import { verifyDraft } from './verify.ts'
 import { signed } from './workflow.ts'
 
 // One explicit test-message format for both Gmail integrations.
@@ -58,4 +59,8 @@ export function recentOffers(
           ' for review' +
           (gap ? ' · ' + usd(gap / 100) + ' below rates' : ''),
   }
+}
+
+export function panelIssues(pitch: Pitch, person: Creator, value: string) {
+  return verifyDraft(value, person, analyze({ ...pitch, insight: undefined }, person))
 }

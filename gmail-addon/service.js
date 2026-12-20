@@ -1,5 +1,5 @@
 // Bundled for Apps Script V8. The host supplies GmailApp and CardService.
-import { testSubject, panelFor, recentOffers } from '../src/gmail-panel.ts'
+import { testSubject, panelFor, panelIssues, recentOffers } from '../src/gmail-panel.ts'
 
 const instructions =
   'Open a fictional email labeled GoodTermsDemo with the subject [Good Terms] Brand | Sender | Creator | Subject.'
@@ -162,6 +162,8 @@ export function draft(event, config) {
     const result = inspect(event, config)
     if (result.error || !result.panel.draft || input.parameters?.revision !== result.revision)
       throw Error(refresh)
+    const issues = panelIssues(result.pitch, config.people[result.pitch.creator], text)
+    if (issues.length) throw Error(issues[0])
     const key = 'draft:' + result.revision
     const cache = CacheService.getUserCache()
     if (cache.get(key)) throw Error('Check Gmail for the previous draft.')

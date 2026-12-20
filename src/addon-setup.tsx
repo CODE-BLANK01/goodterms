@@ -13,7 +13,7 @@ import {
 import { Avatar, Brand } from './identity.tsx'
 import { solra, type Creator, type Pitch } from './data.ts'
 import { addonCode } from './addon-files.ts'
-import { panelFor, recentOffers, type SeenOffer } from './gmail-panel.ts'
+import { panelFor, panelIssues, recentOffers, type SeenOffer } from './gmail-panel.ts'
 import bundle from 'virtual:good-terms-gmail'
 import manifest from '../gmail-addon/appsscript.json?raw'
 import './addon.css'
@@ -72,6 +72,7 @@ function Preview({
   summary: string
 }) {
   const [text, edit] = useState(panel.draft)
+  const issues = panelIssues(pitch, person, text)
   const [draft, show] = useState(false)
   return (
     <div className="panel-mock">
@@ -131,7 +132,8 @@ function Preview({
                     rows={7}
                   />
                 </label>
-                <button className="primary" onClick={() => show(true)} disabled={!text.trim()}>
+                {issues.length > 0 && <p className="notice">{issues[0]}</p>}
+                <button className="primary" onClick={() => show(true)} disabled={!!issues.length}>
                   Preview reply draft
                   <ArrowRight />
                 </button>

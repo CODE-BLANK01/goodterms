@@ -235,3 +235,10 @@ test('all fictional pitches use the same policy in the panel and app', () => {
     assert.ok(view.includes(expected.title), pitch.id)
   }
 })
+test('Gmail checks the final edit again before creating a reply', () => {
+  const s = scenario()
+  s.open()
+  assert.throws(() => s.draft('The fee includes paid usage.'), /advertising/)
+  assert.throws(() => s.draft('We accept.'), /accept/)
+  assert.deepEqual(s.writes, [])
+})
