@@ -14,7 +14,8 @@
     "batch": "node --experimental-strip-types server/batch.ts",
     "demo": "vite --host 127.0.0.1 --port 5198 --strictPort",
     "test:browser": "node tests/browser.mjs",
-    "cache": "node --experimental-strip-types server/seed-cache.ts"
+    "cache": "node --experimental-strip-types server/seed-cache.ts",
+    "evaluate": "node --experimental-strip-types server/evaluate.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.2",

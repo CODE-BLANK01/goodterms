@@ -18,8 +18,8 @@ npm run demo
 Open [the inbox](http://127.0.0.1:5198). No account or API key is required. The seeded inbox replays local model results for 22 fictional pitches. Profile changes and policy checks run in the browser. Nothing sends mail. Use only synthetic examples with this demo.
 
 1. Open Maya’s Solra pitch. Select **Why?** to see why a $2,000 offer gets a $3,500 counter. Click a deal term to highlight the underlying evidence.
-2. Select **1 usage exception** and then **Only exceptions**. Inspect Cleo’s paid rights request and Theo’s conflict. On a narrow screen use **Compare offers** below the subject.
-3. Return to Maya. Edit the draft and use **Save & next**. Find it in **Saved**. Try **Update offer** → **Match Maya’s rate**. Turn off **Use local AI** for immediate offline analysis. Compare the revised suggestion with your edit. The other creators’ terms stay unchanged.
+2. Select **1 usage exception**. Expand **$4,100 below approved rates** to see four individual gaps, then select **Only exceptions**. The total represents potential negotiation value, with no assumption of recovered revenue. Inspect Cleo’s paid rights request and Theo’s conflict. On a narrow screen use **Compare offers** below the subject.
+3. Return to Maya. Edit the draft and use **Save & next**. Find it in **Saved**. Try **Update offer** → **Match Maya’s rate**. Turn off **Use local AI** for immediate offline analysis. Compare the revised suggestion with your edit. The other creators’ terms stay unchanged. Reopen the comparison to see the pricing gap fall to $2,600.
 4. Select **New pitch** and load the example or import [the sample message](samples/meridian.eml). A manual pitch requires the sender, brand, creator, subject and text. Check the recipient before analyzing. The message menu exports an unsent draft file. Imported test mail includes reply headers. Mail clients differ in how they display unsent files.
 5. Choose the avatar → **Reset inbox** to restore the original scenario. Reset clears browser changes and leaves external drafts alone. Use `/` to search and `J` or `K` to move through mail.
 
@@ -61,7 +61,7 @@ npm run --silent batch
 
 With the demo running on port 5198 and Google Chrome installed, run `npm run test:browser`. Use `LIVE=1 npm run test:browser` to include the local model on the synthetic import. The browser test uses a temporary profile. Screenshots are saved under /tmp. Tests cover campaign separation, changes of budget, scope uncertainty, draft preservation, high-risk messages, synthetic EML, simulated Gmail, and mobile navigation.
 
-The development batch command accepts an optional JSON array of pitches in [the local format](src/data.ts) and an optional `--ai` flag for local model extraction. Creator numbers index the fictional roster. It rejects missing or duplicate IDs. [OVO Resources](https://ovo-hack-48.devpost.com/resources) describes a separate official starter kit. Its input and answer specification were unavailable during this build. The local batch is a development tool. **Official Arena integration and arena/answers.json are pending the kit.**
+The development batch command accepts an optional JSON array of pitches in [the local format](src/data.ts) and an optional `--ai` flag for local model extraction. Creator numbers index the fictional roster. It rejects missing or duplicate IDs. The [synthetic dataset and evaluation report](dataset/README.md) include 15 creator profiles, 22 demo messages and 24 separately labeled development pitches. Run `npm run evaluate` for the rules check or `npm run evaluate -- --live --quick` for five fresh local model calls. These are project-defined formats and measurements. The public [OVO brief](https://ovo-hack-48.devpost.com/) mentions an Arena export but the organizer format has not been verified.
 
 ## Scope and credits
 
