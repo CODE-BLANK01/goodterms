@@ -7,16 +7,17 @@ const setting = (name: string) => (process.env[name] ?? env[name] ?? '').trim()
 const key = setting('OPENROUTER_API_KEY')
 export const hosted =
   setting('AI_PROVIDER') === 'openrouter' || (!!key && setting('AI_PROVIDER') !== 'ollama')
-export const model = hosted
-  ? setting('OPENROUTER_MODEL') || 'openai/gpt-4.1-mini'
-  : setting('OLLAMA_MODEL') || 'gemma3:4b'
+// Pin the free endpoint. A stale model override must never start a paid request.
+const nemotron = 'nvidia/nemotron-3.5-super-vl:free'
+const demoTraining = setting('OPENROUTER_DEMO_TRAINING') === '1'
+export class ProviderError extends Error {}
+export const model = hosted ? nemotron : setting('OLLAMA_MODEL') || 'gemma3:4b'
 export const info = { provider: hosted ? 'OpenRouter' : 'Ollama', model, ready: !hosted || !!key }
 
 export async function hostedJSON(
   prompt: string,
   schema: z.ZodObject,
   apiKey: string,
-  modelId: string,
   request: typeof fetch = fetch,
 ) {
   if (!apiKey) throw Error('No hosted key')
@@ -26,10 +27,11 @@ export async function hostedJSON(
     redirect: 'error',
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + apiKey },
     body: JSON.stringify({
-      model: modelId,
+      model: nemotron,
+      reasoning: { enabled: false },
       temperature: 0,
-      max_tokens: 1000,
-      provider: { require_parameters: true, data_collection: 'deny' },
+      max_tokens: 1800,
+      provider: { require_parameters: true, ...(demoTraining ? {} : { data_collection: 'deny' }) },
       messages: [
         {
           role: 'system',
@@ -45,15 +47,23 @@ export async function hostedJSON(
     }),
     signal: AbortSignal.timeout(30000),
   })
-  if (!res.ok) throw Error('OpenRouter unavailable')
+  if (!res.ok) {
+    const error = await res.json().catch(() => null)
+    if (res.status === 404 && /privacy|data policy|training/i.test(error?.error?.message ?? ''))
+      throw new ProviderError('OpenRouter privacy settings block free Nemotron.')
+    if (res.status === 429) throw new ProviderError('Free Nemotron rate limit reached. Try again later.')
+    if (res.status === 401 || res.status === 403)
+      throw new ProviderError('OpenRouter rejected access. Check the server key and permissions.')
+    throw new ProviderError('Free Nemotron unavailable (HTTP ' + res.status + ').')
+  }
   const payload = await res.json()
   const result = payload.choices?.[0]
   if (result?.finish_reason !== 'stop' || typeof result.message?.content !== 'string')
-    throw Error('Incomplete model response')
+    throw new ProviderError('Nemotron returned an incomplete response.')
   return schema.parse(JSON.parse(result.message.content))
 }
 export async function generate(prompt: string, schema: z.ZodObject) {
-  if (hosted) return hostedJSON(prompt, schema, key, model)
+  if (hosted) return hostedJSON(prompt, schema, key)
   const response = await fetch('http://127.0.0.1:11434/api/generate', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

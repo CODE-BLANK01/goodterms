@@ -2,7 +2,7 @@ import { gmailAddon } from './server/addon.ts'
 import { defineConfig, type Connect } from 'vite'
 import react from '@vitejs/plugin-react'
 import { z } from 'zod'
-import { info, hosted } from './server/provider.ts'
+import { info, hosted, ProviderError } from './server/provider.ts'
 import { extract, rewrite, compose, audit, briefSchema } from './server/model.ts'
 const request = z.discriminatedUnion('task', [
   z.object({
@@ -64,9 +64,11 @@ const api: Connect.NextHandleFunction = async (req, res, next) => {
     res.end(
       JSON.stringify({
         error:
-          error instanceof Error && error.message === 'Unsafe rewrite'
-            ? 'The rewrite changed a protected term. Your draft is unchanged.'
-            : info.provider + ' unavailable. Check the server configuration and model.',
+          error instanceof ProviderError
+            ? error.message
+            : error instanceof Error && error.message === 'Unsafe rewrite'
+              ? 'The rewrite changed a protected term. Your draft is unchanged.'
+              : info.provider + ' unavailable. Check the server configuration and model.',
       }),
     )
   }

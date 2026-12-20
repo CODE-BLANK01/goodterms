@@ -7,7 +7,8 @@ import { reviewInput } from '../src/verify.ts'
 
 // Node runs each test file in its own process. Never send a live request in this suite.
 process.env.AI_PROVIDER = 'openrouter'
-process.env.OPENROUTER_MODEL = 'test/structured'
+process.env.OPENROUTER_MODEL = 'test/stale-paid-model'
+process.env.OPENROUTER_DEMO_TRAINING = '0'
 process.env.OPENROUTER_API_KEY = 'fixture-only'
 const { hostedJSON, info } = await import('../server/provider.ts')
 const { audit, briefSchema, checkRewrite, compose, extract } = await import('../server/model.ts')
@@ -17,7 +18,11 @@ const p = solra(0),
   c = roster[0]
 const brief = briefSchema.parse(reviewInput(p, analyze(p, c)))
 test('OpenRouter receives strict schemas, never an API key in the prompt or public config', async (t) => {
-  assert.deepEqual(info, { provider: 'OpenRouter', model: 'test/structured', ready: true })
+  assert.deepEqual(info, {
+    provider: 'OpenRouter',
+    model: 'nvidia/nemotron-3.5-super-vl:free',
+    ready: true,
+  })
   let called = 0
   t.mock.method(globalThis, 'fetch', async (url: string, req: RequestInit) => {
     called++
@@ -26,7 +31,7 @@ test('OpenRouter receives strict schemas, never an API key in the prompt or publ
     assert.equal(new Headers(req.headers).get('Authorization'), 'Bearer fixture-only')
     assert.doesNotMatch(String(req.body), /fixture-only/)
     const body = JSON.parse(String(req.body))
-    assert.equal(body.model, 'test/structured')
+    assert.equal(body.model, 'nvidia/nemotron-3.5-super-vl:free')
     assert.deepEqual(body.provider, { require_parameters: true, data_collection: 'deny' })
     assert.equal(body.response_format.type, 'json_schema')
     assert.equal(body.response_format.json_schema.strict, true)
@@ -68,10 +73,10 @@ test('hosted errors, cutoffs and malformed model JSON cannot become valid respon
     response({ reply: 42 }),
     Response.json({}),
   ]) {
-    await assert.rejects(hostedJSON('test', schema, 'fake', 'test', async () => result))
+    await assert.rejects(hostedJSON('test', schema, 'fake', async () => result))
   }
   await assert.rejects(
-    hostedJSON('test', schema, '', 'test', async () => response({ reply: 'unused' })),
+    hostedJSON('test', schema, '', async () => response({ reply: 'unused' })),
     /No hosted key/,
   )
 })
@@ -96,4 +101,21 @@ test('model review requires exact evidence in the proposed reply', async (t) => 
   t.mock.method(globalThis, 'fetch', async () => response({ issues }))
   assert.deepEqual(await audit(brief, 'It’s in the bag.'), issues)
   await assert.rejects(audit(brief, 'Thank you!'))
+})
+
+test('free provider blocks give actionable messages without revealing upstream content', async () => {
+  const schema = z.object({ reply: z.string() })
+  for (const [status, reason, expected] of [
+    [404, 'data policy (Free model training)', /privacy settings/],
+    [429, 'capacity', /rate limit/],
+    [401, 'bad key', /rejected access/],
+  ] as const) {
+    await assert.rejects(
+      hostedJSON('test', schema, 'fake', async () =>
+        Response.json({ error: { message: reason + ' confidential' } }, { status }),
+      ),
+      (err) =>
+        err instanceof Error && expected.test(err.message) && !err.message.includes('confidential'),
+    )
+  }
 })

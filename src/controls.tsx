@@ -167,11 +167,13 @@ export function ImportPitch({
   const [busy, wait] = useState(false),
     [enabled, toggle] = useState<boolean>(),
     [error, err] = useState('')
+  const localOnly = info.provider === 'OpenRouter' && !!(p.gmail || p.messageId || p.address)
   const ai =
-    enabled ??
-    (info.ready &&
-      info.provider === 'Ollama' &&
-      ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname))
+    !localOnly &&
+    (enabled ??
+      (info.ready &&
+        info.provider === 'Ollama' &&
+        ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)))
   useEffect(() => {
     if (!busy) return
     const start = performance.now()
@@ -212,12 +214,16 @@ export function ImportPitch({
             insight: undefined,
             generated: undefined,
             sourceModel: undefined,
+            modelWarning: undefined,
             latency: undefined,
             receivedAt: Date.now(),
             time: 'Now',
           }
           const pitch = ai
-            ? await analyzeLive(raw, people[p.creator], info, step, signal).catch(() => raw)
+            ? await analyzeLive(raw, people[p.creator], info, step, signal).catch((e: Error) => ({
+                ...raw,
+                modelWarning: e.message,
+              }))
             : raw
           if (!signal.aborted) onSubmit(pitch, ai && !pitch.insight ? info.provider : undefined)
         } catch (e) {
@@ -399,16 +405,20 @@ export function ImportPitch({
             + Add a request to boost the post
           </button>
         )}
-        {info.provider !== 'Offline' && (
-          <label className="check">
-            <input type="checkbox" checked={ai} disabled={!info.ready} onChange={() => toggle(!ai)} />
-            Use {info.provider} <small>{info.ready ? info.model : 'Set a server API key'}</small>
-          </label>
+        {localOnly ? (
+          <p className="muted">Imported mail uses local rules.</p>
+        ) : (
+          info.provider !== 'Offline' && (
+            <label className="check">
+              <input type="checkbox" checked={ai} disabled={!info.ready} onChange={() => toggle(!ai)} />
+              Use {info.provider} <small>{info.ready ? info.model : 'Set a server API key'}</small>
+            </label>
+          )
         )}
         {ai && info.provider === 'OpenRouter' && (
           <p className="muted">
             Shares the subject, message, previous offer and proposed reply with OpenRouter and its model
-            provider. Use fictional data only.
+            provider. Use fictional data only. Free providers may retain data for training.
           </p>
         )}
         {error && (

@@ -133,6 +133,8 @@ export function Reader(props: Props) {
     [copied, copy] = useState(false)
   const value = edit?.value ?? a.draft
   const info = useModel()
+  const modelEnabled =
+    info.ready && !(info.provider === 'OpenRouter' && (p.gmail || p.messageId || p.address))
   const { audit, issues, blocked } = draftChecks(props.row, value, meta.audit)
   const [checking, checkingNow] = useState(false)
   const saveAudit = useRef(props.saveAudit)
@@ -495,7 +497,7 @@ export function Reader(props: Props) {
                   <button
                     className="refine"
                     onClick={() => styles(!refine)}
-                    disabled={busy || locked || !info.ready}
+                    disabled={busy || locked || !modelEnabled}
                   >
                     {busy ? (
                       <>
@@ -578,7 +580,9 @@ export function Reader(props: Props) {
                   + policy checks{p.latency && !p.generated && a.draft ? ' · Template reply' : ''}
                 </small>
               )}
-              {!p.insight && <small>Local policy checks</small>}
+              {!p.insight && (
+                <small>Local policy checks {p.modelWarning && ' · ' + p.modelWarning}</small>
+              )}
             </div>
           )}
           {!a.draft && !why && <p>{a.why}</p>}
@@ -620,7 +624,7 @@ export function Reader(props: Props) {
                         audit.source.split(' · ')[0]
                       : 'Rule checks passed'}
                 </span>
-                {info.ready && !issues.length && !audit && (
+                {modelEnabled && !issues.length && !audit && (
                   <button
                     type="button"
                     disabled={checking || busy}

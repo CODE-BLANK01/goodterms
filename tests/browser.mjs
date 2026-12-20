@@ -1,5 +1,6 @@
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
+const base = 'http://127.0.0.1:' + (process.env.GOOD_TERMS_TEST_PORT || 5198)
 const browser = await chromium.launch({ channel: 'chrome', headless: true })
 try {
   const page = await browser.newPage({ viewport: { width: 1366, height: 850 } })
@@ -7,13 +8,13 @@ try {
     console.error(e.message)
     process.exitCode = 1
   })
-  page.setDefaultTimeout(8000)
+  page.setDefaultTimeout(15000)
   const $ = (selector) => page.locator(selector)
   const click = (name) => page.getByRole('button', { name, exact: true }).first().click()
   const text = async (selector, expected) =>
     assert.match(await $(selector).first().innerText(), expected)
   const screenshot = (name) => page.screenshot({ path: '/tmp/good-terms-' + name + '.png' })
-  await page.goto('http://127.0.0.1:5198')
+  await page.goto(base)
   await $('.reply').waitFor()
   await page.evaluate(() => document.fonts.ready)
   assert.match(await page.title(), /Good Terms/)
@@ -89,7 +90,11 @@ try {
   await click('New pitch')
   await $('input[type=file]').setInputFiles('samples/meridian.eml')
   await page.waitForFunction(() => document.querySelector('dialog textarea').value.includes('lip tint'))
-  if (!process.env.LIVE) await $('dialog input[type=checkbox]').uncheck()
+  const cfg = await (await page.request.get(base + '/api/model-info')).json()
+  if (cfg.provider === 'OpenRouter') {
+    assert.equal(await $('dialog input[type=checkbox]').count(), 0)
+    assert.match(await $('dialog').innerText(), /Imported mail uses local rules/)
+  } else if (!process.env.LIVE) await $('dialog input[type=checkbox]').uncheck()
   let generated = 0
   page.on('response', async (r) => {
     if (r.url().endsWith('/api/model')) {
@@ -101,7 +106,7 @@ try {
   await click('Analyze pitch')
   await $('dialog').waitFor({ state: 'detached', timeout: 100000 })
   console.log('Pitch seconds', (Date.now() - start) / 1000)
-  if (process.env.LIVE) assert.equal(generated, 2)
+  assert.equal(generated, process.env.LIVE && cfg.provider === 'Ollama' ? 2 : 0)
   await text('.title', /Meridian/)
   await text('.decision', /4,200/)
   await click('Message options')

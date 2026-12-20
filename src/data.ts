@@ -56,6 +56,7 @@ export type Pitch = {
   previousMessageIds?: string[]
   history?: string[]
   sourceModel?: string
+  modelWarning?: string
   generated?: { base: string; suggested: string }
   insight?: Insight
 }
