@@ -6,6 +6,8 @@ A creator-roster inbox for [OVO Hack 48](https://ovo-hack-48.devpost.com/), **Re
 
 ![Good Terms inbox with Maya's counteroffer and a campaign exception](docs/inbox.png)
 
+[Rehearse the two-minute demo](DEMO.md) · [Test the manager workflow](#verification)
+
 ## Open the inbox
 
 Use Node 22.18+ or Node 24+ with npm. Tested on Node 25.6.1 and Chrome. From the project root run
@@ -62,15 +64,15 @@ Rule checks look for unsupported prices, licensing grants, longer usage, commitm
 
 ## Live AI
 
-The Vite development and preview servers run the model endpoints. Serve on loopback. Static builds can run the inbox, replays and rule evaluations offline. A public deployment would need an authenticated server with usage limits before enabling paid calls.
+The Vite development and preview servers run the model endpoints. Serve on loopback. Static builds can run the inbox, replays and rule evaluations offline. A public deployment would need an authenticated server with usage limits before enabling model calls.
 
 ### OpenRouter
 
 1. Add `OPENROUTER_API_KEY` to the ignored `.env.local` file next to `package.json`. Keep existing Google settings. Never use a `VITE_` prefix for private keys.
-2. The default is `openai/gpt-4.1-mini`. To change it, set `OPENROUTER_MODEL` to a model supporting [structured outputs](https://openrouter.ai/docs/guides/features/structured-outputs). The server requests strict JSON schemas and [provider routing](https://openrouter.ai/docs/guides/routing/provider-selection) with required parameters and data collection denied.
+2. Hosted inference is pinned to [NVIDIA Nemotron 3.5 Super VL Free](https://openrouter.ai/nvidia/nemotron-3.5-super-vl:free) with strict JSON schemas. A stale `OPENROUTER_MODEL` value is ignored. The default routing excludes providers that collect data. If the free route is blocked by that policy, use a dedicated fictional demo account, review [OpenRouter privacy settings](https://openrouter.ai/settings/privacy) and only if you accept possible provider retention or training, allow free model training on that account and add `OPENROUTER_DEMO_TRAINING=1` to `.env.local`. This removes the per-request exclusion for all hosted commands on this installation. Remove that line and restart to restore the stricter policy.
 3. Restart `npm run demo`. Choose **New pitch** → **Load example** → **Use OpenRouter** → **Analyze pitch**. Hosted analysis is opt-in per pitch. **Why?** identifies the provider, elapsed time, proposed action and final policy decision.
 
-Hosted analysis shares synthetic subject and message text, the previous offer if present, extracted terms and the approved reply with OpenRouter and its model provider. The reply can include names and proposed prices. **Refine** shares the current draft. Model review shares the source, policy draft and edited draft. The private note field, OAuth tokens and other creators’ records stay out of these requests. Avoid real inbox content and sensitive information.
+The web inbox keeps Gmail and imported .eml content on local rules when OpenRouter is selected. Only opt into hosted calls on fictional data. Hosted analysis shares synthetic subject and message text, the previous offer if present, extracted terms and the approved reply with OpenRouter and its model provider. The reply can include names and proposed prices. **Refine** shares the current draft. Model review shares the source, policy draft and edited draft. The private note field, OAuth tokens and other creators’ records stay out of these requests. Avoid real inbox content and sensitive information.
 
 ### Local inference
 
@@ -81,15 +83,15 @@ Without a hosted key, the server uses Ollama at `127.0.0.1:11434` with `gemma3:4
 - The model extracts source phrases, proposes an action and quotes risky clauses. Good Terms rejects unsupported quotes. Local policies check creator rates, scope, licensing, conflicts and unsafe requests. A model suggestion cannot clear a policy hold.
 - For eligible pitches, a second pass personalizes the opening and may replace a follow-up question. Code retains the commercial proposal, checks protected terms and falls back to a template if validation or composition fails. A failed read in the inbox falls back to rules.
 - **Refine** shows a comparison before replacing a draft. **Why?** distinguishes a live read from a saved replay or rules. Sample creator changes can invalidate a cached draft.
-- `npm run cache` replaces `src/cache.json` using the configured model. Run it only with synthetic data. Hosted inference uses credits.
+- `npm run cache` replaces `src/cache.json` using the configured model. Run it only with synthetic data. This consumes free model quota.
 
 ## Evaluation
 
-Open [Evaluation](http://127.0.0.1:5198/#evaluation) for 24 inbox pitches, eight offer revisions and eight edited drafts. It runs the rules locally on the development set. Inspect a row for its message, expected labels, actual output and rationale. The download button exports synthetic results as JSON.
+The manager workspace has Inbox, Campaigns and Roster. In a separate browser tab open [Evaluation](http://127.0.0.1:5198/#evaluation) for 24 inbox pitches, eight offer revisions and eight edited drafts. It runs the rules locally on the development set. Inspect a row for its message, expected labels, actual output and rationale. The download button exports synthetic results as JSON.
 
-Select **6 cases** for a live spot check or **All 40** to run the full suite with the configured model. Live runs use up to 10 or 72 model requests respectively. **Stop** prevents additional requests. An in-flight request can still incur a charge. Initial model decisions are shown separately from final decisions after policy. This includes price warnings downgraded to notes. Failed reads and reviews count as misses. Template fallbacks are visible and scored on their output. Export results before leaving the page. These cases were used to build the system and do not estimate accuracy on unseen mail.
+Select **6 cases** for a live spot check or **All 40** to run the full suite with the configured model. Live runs use up to 10 or 72 model requests respectively. **Stop** prevents additional requests. In-flight requests can still use quota. Free routes can hit [rate limits](https://openrouter.ai/collections/free-models). A privacy or capacity block stops the run early. Initial model decisions are shown separately from final decisions after policy. This includes price warnings downgraded to notes. Failed reads and reviews count as misses. Template fallbacks are visible and scored on their output. Export results before leaving the page. These cases were used to build the system and do not estimate accuracy on unseen mail.
 
-![Six local model cases with the policy decisions and the initial model score](docs/evaluation.png)
+![Six live Nemotron cases with the policy decisions and the initial model score](docs/nemotron.png)
 
 ## Gmail side panel
 
@@ -123,14 +125,14 @@ Gmail is optional. The automated tests use simulated Gmail responses. Live OAuth
 ## Verification
 
 ```sh
-npm test
-npm run build
-npm run --silent batch
+npm run verify
 ```
+
+This runs the tests, rules evaluator and build, then checks the built app on a temporary loopback server in disposable Chrome profiles. It requires Google Chrome. External model requests are disabled in this suite. For a separate live rehearsal, start `npm run demo`, then run `npm run test:demo` in another terminal. It checks the free model ID, uses two hosted requests for a fictional revision and confirms the corrected reply survives a reload. It never signs into Gmail.
 
 With the demo running on port 5198 and Google Chrome installed, run `npm run test:browser`. With Ollama selected on the running server, use `LIVE=1 npm run test:browser` to include local inference on the synthetic import. The hosted path uses simulated responses in the browser tests. The browser tests use temporary profiles and include the Gmail setup preview. The add-on tests execute the generated script with simulated Gmail and CardService events. They exercise workspace isolation, private notes, timed reminders, offer history, batch imports, reply threading and offline fallback. Screenshots are saved under /tmp. Tests cover campaign separation, changes of budget, scope uncertainty, draft preservation, high-risk messages, synthetic EML, simulated Gmail, and mobile navigation.
 
-The development batch command accepts an optional JSON array of pitches in [the local format](src/data.ts) and an optional `--ai` flag for extraction with the configured provider. Creator numbers index the fictional roster. It rejects missing or duplicate IDs. The [synthetic dataset and evaluation report](dataset/README.md) include 15 creator profiles, 22 demo messages and 24 separately labeled development pitches. Run `npm run evaluate` for the rules check or `npm run evaluate -- --live --quick` for five pitches with the configured model. Hosted runs consume credits. These are project-defined formats and measurements. The public [OVO brief](https://ovo-hack-48.devpost.com/) mentions an Arena export but the organizer format has not been verified.
+The development batch command accepts an optional JSON array of pitches in [the local format](src/data.ts) and an optional `--ai` flag for extraction with the configured provider. Creator numbers index the fictional roster. It rejects missing or duplicate IDs. The [synthetic dataset and evaluation report](dataset/README.md) include 15 creator profiles, 22 demo messages and 24 separately labeled development pitches. Run `npm run evaluate` for the rules check or `npm run evaluate -- --live --quick` for five pitches with the configured model. Hosted runs consume free request quota. These are project-defined formats and measurements. The public [OVO brief](https://ovo-hack-48.devpost.com/) mentions an Arena export but the organizer format has not been verified.
 
 ## Scope and credits
 

@@ -23,11 +23,15 @@ npm run evaluate -- --live --quick
 npm run --silent evaluate -- --live --json > local-results.json
 ~~~
 
-The first command uses deterministic checks. The second uses the configured model for extraction and, for permitted replies, rewriting on the first five pitches. The third runs all 24 and writes a local report. The two live commands use credits if OpenRouter is configured. Set `AI_PROVIDER=ollama` for local inference. It can take several minutes. The evaluator passes only the subject and body to the extraction model. Scenario descriptions and expected labels stay out of model inputs. A failed request is counted as a miss. A failed rewrite retains the template and is marked in the report.
+The first command uses deterministic checks. The second uses the configured model for extraction and, for permitted replies, rewriting on the first five pitches. The third runs all 24 and writes a local report. The two live commands use free request quota if OpenRouter is configured. Set `AI_PROVIDER=ollama` for local inference. It can take several minutes. The evaluator passes only the subject and body to the extraction model. Scenario descriptions and expected labels stay out of model inputs. A failed request is counted as a miss. A failed rewrite retains the template and is marked in the report.
 
 The numeric amount is the quoted figure in the email, including shared or ambiguous offers. Only comparable, single-creator USD offers qualify for a counter. The evaluator measures exact matches on 14 labeled amounts and 52 selected source phrases across 13 pitches. Unlabeled fields are excluded. The reply gate checks whether to prepare text or withhold it. It cannot measure writing quality.
 
-## Six-case dashboard run
+## Free Nemotron dashboard run
+
+A [live six-case run](../docs/nemotron.png) with `nvidia/nemotron-3.5-super-vl:free` took up to 4.4 seconds per case at P95 with zero template fallbacks. Three initial decisions matched the labels. The application corrected three others. It countered a below-rate offer, treated explicitly excluded advertising as excluded, and held a draft granting paid usage. All six final decisions and labeled fields matched. This is one development run on synthetic cases. Live results and response times can vary.
+
+## Earlier six-case Ollama run
 
 A local Gemma 3 4B run initially passed two of six cases. It double-counted a boost request as both an ad clause and an uncertainty, treated an ordinary organic-use window as a risk, and cited the brand’s email in two draft reviews. We removed overlapping warnings and restricted the reviewer's evidence to sentences in the edited draft. A price warning with no clear pricing evidence stays visible as an advisory.
 
