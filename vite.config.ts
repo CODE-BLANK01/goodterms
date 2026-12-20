@@ -1,3 +1,4 @@
+import { gmailAddon } from './server/addon.ts'
 import { defineConfig, type Connect } from 'vite'
 import react from '@vitejs/plugin-react'
 import { z } from 'zod'
@@ -51,6 +52,7 @@ const api: Connect.NextHandleFunction = async (req, res, next) => {
 export default defineConfig({
   plugins: [
     react(),
+    gmailAddon(),
     {
       name: 'local-model',
       configureServer(server) {

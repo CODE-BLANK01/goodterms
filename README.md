@@ -61,7 +61,25 @@ Run Ollama locally with `gemma3:4b` installed. The server uses the loopback endp
 - The seeded replay comes from `npm run cache`. This runs the local model and replaces `src/cache.json`. Review the changed results and rerun tests before recording. A changed creator rate can invalidate a cached draft.
 - The browser stores synthetic messages and edits in local storage on the current origin. This demo has no authentication or shared database. Run it on loopback only. Do not put private mail or credentials in the app.
 
-## Optional Gmail test account
+## Gmail side panel
+
+Open the workspace menu → **Gmail side panel**. The interactive preview works without a Google account. Choose Maya’s Solra pitch to see the counter, then Cleo’s to see the rights exception and the combined pricing gap. Theo’s conflict puts the reply on hold. Preview edits stay in the dialog and create no Gmail drafts.
+
+![Good Terms setup and a local preview of the Gmail panel](docs/gmail.png)
+
+### Install in a dedicated test account
+
+1. In the workspace menu, open **Gmail side panel** and follow the Apps Script link. Create a standalone project named Good Terms. In **Project Settings**, enable **Show “appsscript.json” manifest file in editor**.
+2. Use the two copy buttons to replace the contents of `Code.gs` and `appsscript.json`, then save. Alternatively, `npm run build:addon` writes both sample-roster files to `.local/gmail-addon/`. The browser export includes a snapshot of the selected workspace’s creator names, policy terms and signature. Only share the script with trusted editors. Copy `Code.gs` again after changes. The add-on has its own Google authorization and requires no web client secret.
+3. Choose **Deploy → Test deployments → Install → Done**, then refresh Gmail and authorize the test add-on. See [Google’s test deployment guide](https://developers.google.com/workspace/add-ons/how-tos/testing-workspace-addons) for access requirements and removal.
+4. Use only fictional incoming messages. Label the thread `GoodTermsDemo`. Expand **Test message format** in the preview to get a matching subject and body. For example, use `[Good Terms] Solra | Sam Parker | Maya Chen | January launch partnership` and the corresponding fictional pitch. Open the latest message and select Good Terms in Gmail’s side panel.
+5. Check the contact, offer, creator terms and suggestion. Edit the reply in the card, then select **Open reply draft**. The add-on checks the message again and asks Gmail to [open an unsent reply](https://developers.google.com/workspace/add-ons/gmail/compose). It stops on a changed message, unsafe reply address, newer email, existing draft or blocked decision. If an action fails, check Gmail before retrying.
+
+Google’s [contextual message trigger](https://developers.google.com/workspace/add-ons/gmail/extending-message-ui) runs when the panel is active. The [add-on scopes](https://developers.google.com/workspace/add-ons/concepts/workspace-scopes) allow temporary access to the open thread and compose actions, which can include sending. Good Terms has no send action. It checks the subject and thread label before reading the body. The Apps Script bundle uses the shared policy engine without Ollama, mailbox search, or external API calls. Gmail controls the installed card’s appearance.
+
+The campaign summary covers matching messages opened by this user in the past six hours. Apps Script caches creator indices, review flags, gaps and timestamps under a hashed campaign key. Cache eviction and concurrent access can affect the count. Draft protection also uses a short-lived marker and a per-user lock. The integration tests use simulated Google services. Validate the installed card and permissions with a test account before relying on it.
+
+## Optional Gmail import into the web inbox
 
 Gmail is optional. The automated tests use simulated Gmail responses. Live OAuth and mailbox behavior require a Google project and a dedicated synthetic test mailbox.
 
@@ -80,7 +98,7 @@ npm run build
 npm run --silent batch
 ```
 
-With the demo running on port 5198 and Google Chrome installed, run `npm run test:browser`. Use `LIVE=1 npm run test:browser` to include the local model on the synthetic import. The browser tests use temporary profiles. They exercise workspace isolation, private notes, timed reminders, offer history, batch imports, reply threading and offline fallback. Screenshots are saved under /tmp. Tests cover campaign separation, changes of budget, scope uncertainty, draft preservation, high-risk messages, synthetic EML, simulated Gmail, and mobile navigation.
+With the demo running on port 5198 and Google Chrome installed, run `npm run test:browser`. Use `LIVE=1 npm run test:browser` to include the local model on the synthetic import. The browser tests use temporary profiles and include the Gmail setup preview. The add-on tests execute the generated script with simulated Gmail and CardService events. They exercise workspace isolation, private notes, timed reminders, offer history, batch imports, reply threading and offline fallback. Screenshots are saved under /tmp. Tests cover campaign separation, changes of budget, scope uncertainty, draft preservation, high-risk messages, synthetic EML, simulated Gmail, and mobile navigation.
 
 The development batch command accepts an optional JSON array of pitches in [the local format](src/data.ts) and an optional `--ai` flag for local model extraction. Creator numbers index the fictional roster. It rejects missing or duplicate IDs. The [synthetic dataset and evaluation report](dataset/README.md) include 15 creator profiles, 22 demo messages and 24 separately labeled development pitches. Run `npm run evaluate` for the rules check or `npm run evaluate -- --live --quick` for five fresh local model calls. These are project-defined formats and measurements. The public [OVO brief](https://ovo-hack-48.devpost.com/) mentions an Arena export but the organizer format has not been verified.
 

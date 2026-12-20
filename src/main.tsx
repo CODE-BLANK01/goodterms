@@ -23,12 +23,14 @@ import {
   ArrowRight,
   ArrowLeftRight,
   UserPlus,
+  PanelRight,
 } from 'lucide-react'
 import { seed, roster, type Pitch, type Creator, type Insight } from './data.ts'
 import { analyze, groupRows, type Row, kinds } from './engine.ts'
 import { Avatar, Brand, Logo } from './identity.tsx'
 import { Collection, Compare, ImportPitch, Modal, Profile } from './controls.tsx'
 import { Reader } from './reader.tsx'
+import { AddonSetup } from './addon-setup.tsx'
 import { disconnect } from './google.ts'
 import { imported } from './intake.ts'
 import { DropMail, Intake } from './intake-ui.tsx'
@@ -80,6 +82,7 @@ const empty: Store = { ...initial, people: [], pitches: [] }
 const tabs = ['Inbox', 'Campaigns', 'Roster'] as const
 type Page = (typeof tabs)[number]
 type Popup =
+  | 'addon'
   | 'profile'
   | 'campaign'
   | 'new'
@@ -554,6 +557,10 @@ function InboxApp({
                   <UserPlus />
                   Add creator
                 </button>
+                <button onClick={() => fromMenu('addon')}>
+                  <PanelRight />
+                  Gmail side panel
+                </button>
                 <button onClick={() => fromMenu('help')}>
                   <Info />
                   About Good Terms
@@ -826,6 +833,26 @@ function InboxApp({
             </div>
           )}
         </main>
+      )}
+      {popup === 'addon' && (
+        <Modal title="Gmail side panel" close={close} wide={!!store.people.length}>
+          {store.people.length ? (
+            <AddonSetup
+              people={store.people}
+              signature={identity.signature}
+              pitches={store.pitches}
+              selected={currentId}
+            />
+          ) : (
+            <>
+              <p>Set up a creator’s terms before installing your Gmail side panel.</p>
+              <button className="primary" onClick={() => pop('add')}>
+                Add creator
+                <ArrowRight />
+              </button>
+            </>
+          )}
+        </Modal>
       )}
       {popup === 'workspace' && (
         <Modal title={personal ? 'Workspace settings' : 'Create workspace'} close={close}>
