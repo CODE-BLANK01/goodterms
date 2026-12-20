@@ -31,11 +31,7 @@ async function predict(test: Scenario, info: ModelInfo, signal: AbortSignal): Pr
         info,
         signal,
       )
-      outcome = score(
-        test,
-        p,
-        flags.map((f) => f.problem + ' · “' + f.quote + '”'),
-      )
+      outcome = score(test, p, flags)
     } else {
       outcome = score(test, await analyzeLive(p, c, info, undefined, signal))
     }
@@ -102,6 +98,9 @@ function Inspector({ row }: { row: Result }) {
             <div key={change.label} className="term-change">
               <b>{change.label}</b> “{change.quote}”
             </div>
+          ))}
+          {o.advisories.map(({ quote }, i) => (
+            <p key={i}>Price warning lacks a quoted price · “{quote}”</p>
           ))}
           {o.issues.map((issue, i) => (
             <div key={i} className="term-change">

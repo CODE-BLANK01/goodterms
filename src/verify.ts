@@ -77,3 +77,20 @@ export function reviewInput(p: Pitch, a: Analysis) {
     approvedDraft: a.draft,
   }
 }
+
+export type Finding = { problem: string; quote: string }
+// Keep the initial model verdict in reports. A price finding without pricing evidence
+// is advisory. The independent terms checks always apply to the entire reply.
+export function reviewFindings(findings: Finding[]) {
+  const issues: Finding[] = [],
+    advisories: Finding[] = []
+  for (const finding of findings) {
+    const hasPrice =
+      /[$€£%\d]|\b(?:USD|CAD|EUR|GBP|dollars?|cents?|hundred|thousand|million|grand|half|double|triple|free|waive[sd]?|discount(?:ed)?|lower|reduce[sd]?|increase[sd]?|less|more|cheaper|extra cost|no (?:fee|cost|charge)|pro bono|your (?:budget|rate|price|fee|offer))\b/i.test(
+        finding.quote,
+      )
+    if (finding.problem === 'Unapproved price' && !hasPrice) advisories.push(finding)
+    else issues.push(finding)
+  }
+  return { issues, advisories }
+}

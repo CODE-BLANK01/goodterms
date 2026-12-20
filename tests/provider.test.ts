@@ -92,8 +92,8 @@ test('composition preserves protected policy text and rejects a changed price or
   )
 })
 test('model review requires exact evidence in the proposed reply', async (t) => {
-  const issues = [{ quote: 'in the bag', problem: 'Unapproved commitment' }]
+  const issues = [{ quote: 'It’s in the bag.', problem: 'Unapproved commitment' }]
   t.mock.method(globalThis, 'fetch', async () => response({ issues }))
   assert.deepEqual(await audit(brief, 'It’s in the bag.'), issues)
-  await assert.rejects(audit(brief, 'Thank you!'), /Unsupported evidence/)
+  await assert.rejects(audit(brief, 'Thank you!'))
 })

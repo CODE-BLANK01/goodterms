@@ -32,7 +32,7 @@ function plainTerms(quote: string) {
       ' ',
     )
     .replace(
-      /\b(?:we|have|offer|our|can|is|are|a|the|fee|flat|budget|usd|gbp|eur|and|with|for|only|of|includes?|including|available|to|no|organic|use|usage|rights?)\b/gi,
+      /\b(?:we|have|need|request|require|offer|our|can|is|are|a|the|fee|flat|budget|usd|gbp|eur|and|with|for|only|of|includes?|including|available|to|no|organic|use|usage|rights?)\b/gi,
       ' ',
     )
   return !/[\p{L}\d]/u.test(residue)
@@ -50,19 +50,22 @@ export function signals(p: Pitch) {
   }
   const paid = scan(ads),
     extra = scan(extras)
-  const supported = (kind: Risk['kind']) =>
+  const supported = (kind: Risk['kind'], known: string[] = []) =>
     p.insight?.risks?.find(
       (r) =>
         r.kind === kind &&
         r.quote.trim().length >= 5 &&
         p.body.includes(r.quote) &&
+        !known.some((clause) => clause.includes(r.quote.replace(/[.!?]+$/, ''))) &&
         !plainTerms(r.quote),
     )?.quote || ''
+  const advertising = paid.positive || (!paid.denied ? supported('advertising') : '')
+  const production = extra.positive || (!extra.denied ? supported('extra') : '')
   return {
-    paid: paid.positive || (!paid.denied ? supported('advertising') : ''),
+    paid: advertising,
     excluded: paid.denied,
-    extra: extra.positive || (!extra.denied ? supported('extra') : ''),
-    uncertain: supported('uncertain'),
+    extra: production,
+    uncertain: supported('uncertain', [advertising, production, paid.denied, extra.denied]),
   }
 }
 const carry =

@@ -38,7 +38,7 @@ import {
 import { usd, type Row, type Analysis } from './engine.ts'
 import { Avatar, Brand, Cover } from './identity.tsx'
 import { ask, useModel } from './ai.ts'
-import { reviewInput, verifyDraft } from './verify.ts'
+import { reviewInput, verifyDraft, reviewFindings } from './verify.ts'
 import { termChanges } from './terms.ts'
 import { analyze } from './engine.ts'
 import { Modal } from './controls.tsx'
@@ -156,7 +156,7 @@ export function Reader(props: Props) {
       )
       if (!signal.aborted)
         saveAudit.current({
-          issues: findings,
+          ...reviewFindings(findings),
           source: info.provider + ' · ' + info.model,
           value,
           base: a.draft,
@@ -616,7 +616,8 @@ export function Reader(props: Props) {
                   {blocked
                     ? 'Review before saving'
                     : audit
-                      ? 'No issues flagged · ' + audit.source.split(' · ')[0]
+                      ? (audit.advisories?.length ? 'Review note · ' : 'No issues flagged · ') +
+                        audit.source.split(' · ')[0]
                       : 'Rule checks passed'}
                 </span>
                 {info.ready && !issues.length && !audit && (
@@ -639,6 +640,11 @@ export function Reader(props: Props) {
               </div>
               {issues.map((issue) => (
                 <div key={issue}>{issue}</div>
+              ))}
+              {audit?.advisories?.map(({ quote }, i) => (
+                <div key={i}>
+                  The model questioned pricing, but this line contains no clear price. “{quote}”
+                </div>
               ))}
               {audit?.issues.map(({ quote, problem }, i) => (
                 <div key={i}>

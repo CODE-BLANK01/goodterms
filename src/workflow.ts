@@ -1,6 +1,6 @@
 import type { Pitch } from './data.ts'
 import { keepsTerms } from './terms.ts'
-import { verifyDraft } from './verify.ts'
+import { verifyDraft, type Finding } from './verify.ts'
 import { facts, type Row } from './engine.ts'
 
 export type Workspace = 'sample' | 'personal'
@@ -9,7 +9,8 @@ export type Audit = {
   value: string
   base: string
   source: string
-  issues: { quote: string; problem: string }[]
+  issues: Finding[]
+  advisories?: Finding[]
 }
 export function draftChecks({ c, a }: Row, value: string, saved?: Audit) {
   const audit = saved?.base === a.draft && saved.value === value ? saved : undefined

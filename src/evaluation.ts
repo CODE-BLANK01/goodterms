@@ -3,7 +3,7 @@ import labels from '../dataset/labels.json' with { type: 'json' }
 import { roster, solra, type Pitch } from './data.ts'
 import { analyze, type Analysis } from './engine.ts'
 import { termChanges } from './terms.ts'
-import { verifyDraft } from './verify.ts'
+import { verifyDraft, reviewFindings, type Finding } from './verify.ts'
 
 type Expected = {
   scenario: string
@@ -93,12 +93,15 @@ const checks: Scenario[] = drafts.map(([scenario, proposed, hold], i) => ({
 export const scenarios = [...inbox, ...offers, ...checks]
 export const sample = [inbox[0], inbox[3], offers[0], offers[2], checks[0], checks[1]]
 type Metric = { name: string; expected: string; actual: string }
-export function score(test: Scenario, pitch: Pitch = test.pitch, findings?: string[]) {
+export function score(test: Scenario, pitch: Pitch = test.pitch, findings?: Finding[]) {
   const c = roster[pitch.creator],
     a = analyze(pitch, c)
   const { expected, proposed } = test
   const draft = proposed ?? pitch.generated?.suggested ?? a.draft
-  const issues = draft ? [...verifyDraft(draft, c, a), ...(findings ?? [])] : []
+  const review = reviewFindings(findings ?? [])
+  const issues = draft
+    ? [...verifyDraft(draft, c, a), ...review.issues.map((f) => f.problem + ' · “' + f.quote + '”')]
+    : []
   const changes = termChanges(pitch)
   const metrics: Metric[] = []
   const compare = (name: string, target: string, actual: string) =>
@@ -140,6 +143,7 @@ export function score(test: Scenario, pitch: Pitch = test.pitch, findings?: stri
     mode,
     metrics,
     issues,
+    advisories: review.advisories,
     changes,
     draft,
     why: proposed ? '' : a.why,

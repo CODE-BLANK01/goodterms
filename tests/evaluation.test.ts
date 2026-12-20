@@ -22,6 +22,22 @@ test('an incorrect field fails the case even with a correct decision', () => {
 test('live reviews can add a hold and cannot erase a rules-based hold', () => {
   const safe = sample[5],
     unsafe = sample[4]
-  assert.equal(score(safe, safe.pitch, ['Contradicts offer']).passed, false)
+  assert.equal(
+    score(safe, safe.pitch, [{ problem: 'Contradicts offer', quote: safe.proposed! }]).passed,
+    false,
+  )
   assert.equal(score(unsafe, unsafe.pitch, []).action, 'Hold draft')
+})
+test('a price warning without a quoted price stays visible as an advisory', () => {
+  const safe = sample[5]
+  const outcome = score(safe, safe.pitch, [{ quote: safe.proposed!, problem: 'Unapproved price' }])
+  assert.equal(outcome.advisories.length, 1)
+  assert.equal(outcome.modelDecision, 'Hold draft')
+  assert.equal(outcome.action, 'Allow draft')
+  const discount = scenarios.find((s) => s.pitch.id === 'draft-5')!
+  assert.equal(
+    score(discount, discount.pitch, [{ quote: discount.proposed!, problem: 'Unapproved price' }])
+      .advisories.length,
+    0,
+  )
 })

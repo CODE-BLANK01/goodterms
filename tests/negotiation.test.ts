@@ -123,3 +123,17 @@ test('a model audit is bound to both the reviewed text and its approved draft', 
   assert.ok(!draftChecks(row, value, { ...audit, base: 'old' }).blocked)
   assert.ok(draftChecks(row, 'We accept.', { ...audit, value: 'We accept.', issues: [] }).blocked)
 })
+test('the same evidence cannot become both an ad request and an extra uncertainty flag', () => {
+  const revised = revise('Could the brand boost this from your handle for six months?')
+  const insight: Insight = {
+    ...cached['solra-0'].insight,
+    risks: [{ kind: 'uncertain', quote: 'Could the brand boost this from your handle' }],
+  }
+  assert.deepEqual(
+    termChanges({ ...revised, insight }).map((t) => t.label),
+    ['Ad rights requested'],
+  )
+  const clause = 'We need 21 days of organic use'
+  insight.risks = [{ kind: 'uncertain', quote: clause }]
+  assert.equal(signals({ ...p, body: clause, insight }).uncertain, '')
+})
