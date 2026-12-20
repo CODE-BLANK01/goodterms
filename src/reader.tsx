@@ -1,0 +1,544 @@
+import { GmailSave } from './mailbox.tsx'
+import { downloadDraft } from './email.ts'
+import { useLayoutEffect, useRef, useState } from 'react'
+import {
+  ChevronLeft,
+  ChevronRight,
+  ChevronDown,
+  Bookmark,
+  Archive,
+  ArchiveRestore,
+  Ellipsis,
+  ArrowLeft,
+  Sparkles,
+  Copy,
+  Check,
+  ArrowRight,
+  TrendingUp,
+  Info,
+  ShieldAlert,
+  CalendarDays,
+  ScrollText,
+  Layers,
+  Wallet,
+  Copyright,
+  WandSparkles,
+  LoaderCircle,
+  RotateCcw,
+  ArrowUpRight,
+  Mail,
+  PanelRight,
+  History,
+  ArrowDownRight,
+  FilePenLine,
+  Download,
+} from 'lucide-react'
+import { usd, type Row, type Analysis } from './engine.ts'
+import { Avatar, Brand, Cover } from './identity.tsx'
+import { ask, Modal } from './controls.tsx'
+import type { Edit } from './main.tsx'
+type Props = {
+  row: Row
+  group: Row[]
+  index: number
+  count: number
+  go: (i: number) => void
+  back: () => void
+  profile: () => void
+  compare: () => void
+  archive: () => void
+  archived: boolean
+  bookmarked: boolean
+  bookmark: () => void
+  revise: () => void
+  edit?: Edit
+  change: (edit?: Edit) => void
+  save: () => void
+  tell: (v: string) => void
+  reviewed: boolean
+}
+type Fact = keyof Analysis['evidence']
+const terms: [Fact, string, typeof Wallet][] = [
+  ['budget', 'Budget', Wallet],
+  ['deliverable', 'Deliverables', Layers],
+  ['date', 'Go live', CalendarDays],
+  ['usage', 'Usage rights', Copyright],
+  ['exclusive', 'Exclusivity', ScrollText],
+]
+function pretty(field: Fact, v: string) {
+  if (!v) return 'Not stated'
+  if (field === 'exclusive' && /^no |non-exclusive/i.test(v)) return 'None'
+  if (field === 'deliverable') return v.replace(/^one /i, '1 ').replace(/^two /i, '2 ')
+  if (field === 'usage')
+    return v.replace(' of organic usage', ' organic').replace(' of organic use', ' organic')
+  return v
+}
+export function Reader(props: Props) {
+  const {
+    row: { p, c, a },
+    group,
+    index,
+    count,
+    go,
+    back,
+    profile,
+    compare,
+    archive,
+    archived,
+    bookmarked,
+    bookmark,
+    revise,
+    edit,
+    change,
+    save,
+    tell,
+    reviewed,
+  } = props
+  const [why, explain] = useState(false),
+    [more, menu] = useState(false),
+    [refine, styles] = useState(false),
+    [busy, wait] = useState(false),
+    [history, past] = useState(false),
+    [details, expand] = useState(false),
+    [fact, highlight] = useState<Fact>(),
+    [suggestion, review] = useState(''),
+    [copied, copy] = useState(false)
+  const value = edit?.value ?? a.draft
+  const stale = !!edit && edit.base !== a.draft
+  const field = useRef<HTMLTextAreaElement>(null)
+  const text = useRef<HTMLDivElement>(null)
+  const source = fact ? a.evidence[fact] : '',
+    offset = source ? p.body.toLowerCase().indexOf(source.toLowerCase()) : -1
+  useLayoutEffect(() => {
+    const node = field.current
+    if (!node) return
+    function fit() {
+      if (node) {
+        node.style.height = '0'
+        node.style.height = node.scrollHeight + 1 + 'px'
+      }
+    }
+    fit()
+    void document.fonts.ready.then(fit)
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
+  }, [value, a.draft])
+  async function improve(style: string) {
+    styles(false)
+    wait(true)
+    try {
+      const next = await ask({ task: 'write', draft: value, style })
+      review(next)
+    } catch (e) {
+      tell((e as Error).message)
+    } finally {
+      wait(false)
+    }
+  }
+  const outliers = group.filter((r) => /perpetual|paid/i.test(r.a.evidence.usage))
+  const brief = (
+    <>
+      <section className="campaign">
+        <Cover name={p.brand} />
+        {group.length > 1 ? (
+          <button className="compare" onClick={compare}>
+            <span className="faces">
+              {group.slice(0, 3).map((r) => (
+                <Avatar key={r.c.id} id={r.c.id} size={25} />
+              ))}
+            </span>
+            <b>{group.length} creators</b>
+            <span>
+              Compare <ArrowUpRight size={14} />
+            </span>
+          </button>
+        ) : (
+          <div className="solo">Single pitch · {p.brand}</div>
+        )}
+        {group.length > 1 && outliers.length === 1 && (
+          <button className="outlier" onClick={compare}>
+            <span />1 usage exception
+            <ChevronRight size={14} />
+          </button>
+        )}
+      </section>
+      <section className="facts">
+        <h3>Deal brief</h3>
+        {terms.map(([f, name, Icon]) => (
+          <button
+            key={f}
+            disabled={!a.evidence[f]}
+            title={a.evidence[f] ? 'Show in original email' : 'Not stated'}
+            className={fact === f ? 'lit' : ''}
+            onClick={() => {
+              highlight(f === fact ? undefined : f)
+              expand(false)
+              text.current?.scrollIntoView({ block: 'nearest' })
+            }}
+          >
+            <Icon />
+            <span>{name}</span>
+            <b>{pretty(f, a.evidence[f])}</b>
+          </button>
+        ))}
+      </section>
+      <section className="creator">
+        <h3>Creator</h3>
+        <button className="person" onClick={profile}>
+          <Avatar id={c.id} size={41} />
+          <div>
+            <strong>{c.name}</strong>
+            <span>{c.niche}</span>
+          </div>
+          <ChevronRight />
+        </button>
+        <div className="rate">
+          <span>Reel rate</span>
+          <b>{usd(c.rate)}</b>
+        </div>
+        <div className="rate">
+          <span>Organic usage</span>
+          <b>{c.rights} days</b>
+        </div>
+        {c.conflict && <div className="notice">{c.conflict}</div>}
+      </section>
+      {!p.gmail && (
+        <button className="link revise" onClick={revise}>
+          <FilePenLine /> Update offer
+        </button>
+      )}
+    </>
+  )
+  return (
+    <>
+      <article
+        className="thread"
+        onClick={(e) => {
+          if (!(e.target as Element).closest('.dropdown')) {
+            menu(false)
+            styles(false)
+          }
+        }}
+      >
+        <div className="toolbar">
+          <div className="actions">
+            <button className="icon mobileback" aria-label="Back to inbox" onClick={back}>
+              <ArrowLeft />
+            </button>
+            <span
+              className={'badge ' + (a.kind === 'Paid' ? 'green' : a.kind === 'Suspicious' ? 'red' : '')}
+            >
+              <i />
+              {a.kind === 'Paid' ? 'Paid partnership' : a.kind}
+            </span>
+          </div>
+          <div className="actions">
+            <button className="icon mobilebrief" aria-label="Deal brief" onClick={() => expand(true)}>
+              <PanelRight />
+            </button>
+            <button
+              className="icon"
+              onClick={bookmark}
+              aria-label={bookmarked ? 'Remove bookmark' : 'Bookmark'}
+              title="Bookmark"
+            >
+              <Bookmark fill={bookmarked ? 'currentColor' : 'none'} />
+            </button>
+            <button
+              className="icon archive"
+              aria-label={archived ? 'Restore' : 'Archive'}
+              title={archived ? 'Restore' : 'Archive'}
+              onClick={archive}
+            >
+              {archived ? <ArchiveRestore /> : <Archive />}
+            </button>
+            <span className="divide" />
+            <small>
+              {index + 1} of {count}
+            </small>
+            <button
+              className="icon"
+              disabled={!index}
+              aria-label="Previous email"
+              onClick={() => go(index - 1)}
+            >
+              <ChevronLeft />
+            </button>
+            <button
+              className="icon"
+              disabled={index === count - 1}
+              aria-label="Next email"
+              onClick={() => go(index + 1)}
+            >
+              <ChevronRight />
+            </button>
+          </div>
+        </div>
+        <h2 className="title">{p.subject}</h2>
+        {group.length > 1 && (
+          <button className="mobilegroup link" onClick={compare}>
+            {group.length} creators · Compare offers <ArrowUpRight />
+          </button>
+        )}
+        <div className="sender line">
+          <Brand name={p.brand} size={42} />
+          <div className="from">
+            <strong>{p.sender}</strong> <span>at {p.brand}</span>
+            <button onClick={profile}>
+              to {c.name} <ChevronDown size={13} />
+            </button>
+          </div>
+          <time>{p.time}</time>
+          <div className="dropdown">
+            <button className="icon" aria-label="Message options" onClick={() => menu(!more)}>
+              <Ellipsis />
+            </button>
+            {more && (
+              <div className="menu">
+                {!p.gmail && (
+                  <button
+                    onClick={() => {
+                      menu(false)
+                      revise()
+                    }}
+                  >
+                    <FilePenLine />
+                    Update offer
+                  </button>
+                )}
+                {a.draft && !stale && value.trim() && (
+                  <button
+                    onClick={() => {
+                      menu(false)
+                      downloadDraft(p, value)
+                    }}
+                  >
+                    <Download />
+                    Export draft (.eml)
+                  </button>
+                )}
+                <button onClick={archive}>
+                  <Archive />
+                  {archived ? 'Restore' : 'Archive'}
+                </button>
+                <button
+                  onClick={() => {
+                    menu(false)
+                    explain(true)
+                  }}
+                >
+                  <Info />
+                  Decision details
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+        {p.history && (
+          <button className="history link" onClick={() => past(!history)}>
+            <History />
+            {history ? 'Hide previous offers' : 'View previous offers'} ({p.history.length})
+          </button>
+        )}
+        {history &&
+          p.history?.map((item, i) => (
+            <p className="old" key={i}>
+              {item}
+            </p>
+          ))}
+        <div ref={text} className="bodycopy">
+          {p.body.split(/\n\n+/).map((para, i) => {
+            const start = offset >= 0 ? para.toLowerCase().indexOf(source.toLowerCase()) : -1
+            return (
+              <div key={i} style={{ whiteSpace: 'pre-wrap' }}>
+                {start >= 0 ? (
+                  <>
+                    {para.slice(0, start)}
+                    <mark>{para.slice(start, start + source.length)}</mark>
+                    {para.slice(start + source.length)}
+                  </>
+                ) : (
+                  para
+                )}
+              </div>
+            )
+          })}
+        </div>
+        <section className="draft">
+          <div className="drafttop line">
+            <h3>
+              <Sparkles className="star" />
+              {a.draft ? 'Suggested reply' : 'Review required'}
+            </h3>
+            {a.draft && (
+              <div className="actions">
+                <div className="dropdown">
+                  <button
+                    className="refine"
+                    onClick={() => styles(!refine)}
+                    disabled={busy || !value.trim()}
+                  >
+                    {busy ? (
+                      <>
+                        <LoaderCircle className="spin" />
+                        Refining
+                      </>
+                    ) : (
+                      <>
+                        <WandSparkles />
+                        Refine
+                        <ChevronDown />
+                      </>
+                    )}
+                  </button>
+                  {refine && (
+                    <div className="menu">
+                      <small>Local AI</small>
+                      {['warmer', 'more concise', 'more formal'].map((t, i) => (
+                        <button key={t} onClick={() => improve(t)}>
+                          {['Make warmer', 'Shorten', 'More formal'][i]}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <button
+                  className="icon"
+                  disabled={stale || !value.trim()}
+                  aria-label="Copy reply"
+                  title="Copy reply"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(value)
+                      copy(true)
+                      tell('Reply copied')
+                      setTimeout(() => copy(false), 1800)
+                    } catch {
+                      field.current?.select()
+                      tell('Select and copy this draft')
+                    }
+                  }}
+                >
+                  {copied ? <Check /> : <Copy />}
+                </button>
+              </div>
+            )}
+          </div>
+          <button
+            className={'decision ' + (a.review ? 'attention' : '')}
+            onClick={() => explain(!why)}
+            aria-expanded={why}
+          >
+            {a.action === 'Counter' ? <TrendingUp /> : a.review ? <ShieldAlert /> : <Mail />}
+            <b>{a.title}</b>
+            <span>
+              Why? <ChevronDown className={why ? 'up' : ''} />
+            </span>
+          </button>
+          {why && (
+            <div className="why">
+              {a.why}
+              {p.insight && (
+                <small>
+                  {p.latency ? 'Local AI · ' + (p.latency / 1000).toFixed(1) + 's' : 'Model replay'} +
+                  policy checks{p.latency && !p.generated && a.draft ? ' · Template reply' : ''}
+                </small>
+              )}
+              {!p.insight && <small>Local policy checks</small>}
+            </div>
+          )}
+          {!a.draft && !why && <p>{a.why}</p>}
+          {stale && (
+            <div className="notice">
+              Terms changed. Your previous draft is preserved.{' '}
+              {a.draft && (
+                <button className="link" onClick={() => review(a.draft)}>
+                  Compare suggestion
+                </button>
+              )}
+            </div>
+          )}
+          {a.draft && (
+            <textarea
+              ref={field}
+              className="reply"
+              aria-label="Edit suggested reply"
+              value={value}
+              onChange={(e) =>
+                change({ value: e.target.value, base: edit?.base ?? a.draft, saved: false })
+              }
+            />
+          )}
+          {p.gmail && a.draft && !stale && value.trim() && <GmailSave p={p} value={value} />}
+          <div className="draftbottom line">
+            {a.draft ? (
+              <div className="actions">
+                {edit ? (
+                  <>
+                    <button
+                      className="icon"
+                      title="Restore suggestion"
+                      aria-label="Restore suggestion"
+                      onClick={() => review(a.draft)}
+                    >
+                      <RotateCcw />
+                    </button>
+                    <small>{edit.saved ? 'Saved' : 'Edited'}</small>
+                  </>
+                ) : (
+                  <>
+                    <ArrowDownRight />
+                    <span>Reply to {p.sender.split(' ')[0]}</span>
+                  </>
+                )}
+              </div>
+            ) : (
+              <span>{reviewed ? 'Reviewed' : 'No reply drafted'}</span>
+            )}
+            <button
+              className="primary"
+              disabled={busy || !!(a.draft && !value.trim())}
+              onClick={() => (stale && a.draft ? review(a.draft) : save())}
+            >
+              {a.draft ? (stale ? 'Review changes' : 'Save & next') : 'Mark reviewed'}
+              <ArrowRight />
+            </button>
+          </div>
+        </section>
+      </article>
+      <aside className="brief">{brief}</aside>
+      {details && (
+        <Modal close={() => expand(false)} title="Pitch details">
+          {brief}
+        </Modal>
+      )}
+      {suggestion && (
+        <Modal close={() => review('')} title="Review suggestion">
+          <p className="old">{value}</p>
+          <p className="bodycopy">{suggestion}</p>
+          <div className="line">
+            <button
+              className="link"
+              onClick={() => {
+                if (stale) change({ value, base: a.draft, saved: false })
+                review('')
+              }}
+            >
+              Keep mine
+            </button>
+            <button
+              className="primary"
+              onClick={() => {
+                if (suggestion === a.draft) change()
+                else change({ base: a.draft, value: suggestion, saved: false })
+                review('')
+              }}
+            >
+              Use suggestion
+            </button>
+          </div>
+        </Modal>
+      )}
+    </>
+  )
+}
