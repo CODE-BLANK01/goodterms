@@ -2,7 +2,7 @@
 
 **Opening line**
 
-“Solra sent almost the same email to fifteen creators. Four offers came in below rate. One creator has a conflict. Another would be giving the brand paid ad rights forever. Let’s see what the manager does.”
+“This email went to Maya. Solra sent fourteen other creators separate offers for the same launch. Four offers came in below rate. One creator has a conflict. Another would be giving the brand paid ad rights forever. Let’s see what the manager does.”
 
 ## Before you present
 
@@ -15,8 +15,8 @@
 
 | Time | What to click | What to say |
 | --- | --- | --- |
-| 0–20s | Open Maya’s Solra message. Click **1 usage exception** and expand the pricing gap. | “Maya’s rate is $3,500. Solra offered $2,000. Across fifteen pitches we found four counters and a $4,100 gap. That’s negotiation potential.” |
-| 20–40s | Choose **Only exceptions**. Click Cleo’s warning and then **Usage rights** in the deal brief. Reopen **Compare** and choose Theo. | “Cleo meets her rate, but the brand wants perpetual paid social rights. Here are the exact words. Theo already has a skincare commitment, so we hold his reply.” |
+| 0–20s | Open Maya’s Solra message. Click **Compare all 15 offers** and expand the pricing gap. | “Maya’s rate is $3,500. Solra offered $2,000. Across fifteen pitches we found four counters and a $4,100 gap. That’s negotiation potential.” |
+| 20–40s | Choose **Only exceptions**. Click Cleo’s warning and then **Usage rights** in the deal brief. Reopen **Compare all 15 offers** and choose Theo. | “Cleo meets her rate, but the brand wants perpetual paid social rights. Here are the exact words. Theo already has a skincare commitment, so we hold his reply.” |
 | 40–75s | Return to Maya via the first inbox row. Choose **Update offer → Match Maya’s rate → Add a request to boost the post**. Check **Use OpenRouter** and choose **Analyze pitch**. Open **Why?** | “The brand has met the rate. What changed in the fine print? It now wants six months of promotion from Maya’s handle. We propose organic usage and ask for a separate license.” |
 | 75–100s | Append “The fee includes paid usage.” to the reply. Point to the warning and disabled Save button. Delete only the added sentence. Choose **Save & next → Saved**. | “Even a human edit can give away licensing rights. The manager fixes the wording and saves a draft. Nothing is sent.” |
 | 100–120s | Switch to the pre-run dashboard tab. Open **Draft checks → Paid use granted**. | “We record the model suggestion and the decision after policy checks separately. Here’s which layer caught this mistake.” |

@@ -1,12 +1,14 @@
 # Good Terms
 
-**Every deal starts on good terms.**
+**Which reply would you regret sending?**
 
-A creator-roster inbox for [OVO Hack 48](https://ovo-hack-48.devpost.com/), **Reply in 5 Minutes**. One brand pitches 15 creators. The manager can spot a single perpetual paid-rights clause, check the original wording, compare rates, and review each proposed reply.
+Good Terms helps talent managers review brand offers across their roster. Built for [OVO Hack 48](https://ovo-hack-48.devpost.com/), **Reply in 5 Minutes**.
+
+**Try it in 30 seconds.** Open Maya’s email. Solra offered her $2,000 for a Reel. Select **Compare all 15 offers** to see 14 separate emails to other creators about the same sunscreen launch. Four offers total $4,100 below approved rates. Choose Cleo to see the one request for perpetual paid ad rights. Each creator gets their own decision. The manager reviews every draft. Nothing sends automatically.
+
+[Two-minute demo](DEMO.md) · [Run locally](#open-the-inbox) · [Verification](#verification) · [Separate evaluation results](dataset/README.md#first-run-on-unseen-wording)
 
 ![Good Terms inbox with Maya's counteroffer and a campaign exception](docs/inbox.png)
-
-[Rehearse the two-minute demo](DEMO.md) · [Test the manager workflow](#verification)
 
 ## Open the inbox
 
@@ -20,7 +22,7 @@ npm run demo
 Open [the inbox](http://127.0.0.1:5198). No account or API key is required. The seeded inbox replays local model results for 22 fictional pitches. Profile changes and policy checks run in the browser. Nothing sends mail. Use only synthetic examples with this demo.
 
 1. Open Maya’s Solra pitch. Select **Why?** to see why a $2,000 offer gets a $3,500 counter. Click a deal term to highlight the underlying evidence.
-2. Select **1 usage exception**. Expand **$4,100 below approved rates** to see four individual gaps, then select **Only exceptions**. The total represents potential negotiation value, with no assumption of recovered revenue. Inspect Cleo’s paid rights request and Theo’s conflict. On a narrow screen use **Compare offers** below the subject.
+2. Select **Compare all 15 offers**. Expand **$4,100 below approved rates** to see four individual gaps, then select **Only exceptions**. The total represents potential negotiation value, with no assumption of recovered revenue. Inspect Cleo’s paid rights request and Theo’s conflict. On a narrow screen use **Compare offers** below the subject.
 3. Return to Maya. Edit the draft and use **Save & next**. Find it in **Saved**. Try **Update offer** → **Match Maya’s rate**. Leave the model checkbox off for immediate offline analysis. Compare the revised suggestion with your edit. The other creators’ terms stay unchanged. Reopen the comparison to see the pricing gap fall to $2,600.
 4. Select **New pitch** and load the example or import [the sample message](samples/meridian.eml). A manual pitch requires the sender, brand, creator, subject and text. Check the recipient before analyzing. The message menu exports an unsent draft file. Imported test mail includes reply headers. Mail clients differ in how they display unsent files.
 5. Choose the avatar → **Reset inbox** to restore the original scenario. Reset clears the sample workspace only. Your own workspace and external drafts stay intact. Use `/` to search and `J` or `K` to move through mail.
@@ -30,7 +32,7 @@ Open [the inbox](http://127.0.0.1:5198). No account or API key is required. The 
 ## Try a negotiation from start to finish
 
 1. In the sample inbox, drop the three fictional [Vesper pitches](samples/launch) onto the inbox together. You can also select them together under **New pitch** → **Import .eml**. Expand a row to inspect its text and choose **Import 3 messages**.
-2. Open Maya’s Vesper offer and select **Compare**. The same $2,500 offer falls below Maya’s rate, meets Cleo’s rate and comes with perpetual paid rights for Nina.
+2. Open Maya’s Vesper offer and select **Compare all 3 offers**. The same $2,500 offer falls below Maya’s rate, meets Cleo’s rate and comes with perpetual paid rights for Nina.
 3. Edit Maya’s draft. Add a **Private note** in the deal brief, then select the clock to snooze the conversation.
 4. Drop [Taylor’s revised offer](samples/vesper-reply.eml) onto the inbox and confirm the import. The same thread returns with a $2,500 → $3,500 change. Review the earlier message, compare the preserved edit with the new suggestion, then save your choice. Nothing is sent.
 
@@ -70,7 +72,7 @@ The Vite development and preview servers run the model endpoints. Serve on loopb
 
 1. Add `OPENROUTER_API_KEY` to the ignored `.env.local` file next to `package.json`. Keep existing Google settings. Never use a `VITE_` prefix for private keys.
 2. Hosted inference is pinned to [NVIDIA Nemotron 3.5 Super VL Free](https://openrouter.ai/nvidia/nemotron-3.5-super-vl:free) with strict JSON schemas. A stale `OPENROUTER_MODEL` value is ignored. The default routing excludes providers that collect data. If the free route is blocked by that policy, use a dedicated fictional demo account, review [OpenRouter privacy settings](https://openrouter.ai/settings/privacy) and only if you accept possible provider retention or training, allow free model training on that account and add `OPENROUTER_DEMO_TRAINING=1` to `.env.local`. This removes the per-request exclusion for all hosted commands on this installation. Remove that line and restart to restore the stricter policy.
-3. Restart `npm run demo`. Choose **New pitch** → **Load example** → **Use OpenRouter** → **Analyze pitch**. Hosted analysis is opt-in per pitch. **Why?** identifies the provider, elapsed time, proposed action and final policy decision.
+3. Free requests can be rate limited. If a request fails, the inbox identifies the fallback to local checks. Restart `npm run demo`. Choose **New pitch** → **Load example** → **Use OpenRouter** → **Analyze pitch**. Hosted analysis is opt-in per pitch. **Why?** identifies the provider, elapsed time, proposed action and final policy decision.
 
 The web inbox keeps Gmail and imported .eml content on local rules when OpenRouter is selected. Only opt into hosted calls on fictional data. Hosted analysis shares synthetic subject and message text, the previous offer if present, extracted terms and the approved reply with OpenRouter and its model provider. The reply can include names and proposed prices. **Refine** shares the current draft. Model review shares the source, policy draft and edited draft. The private note field, OAuth tokens and other creators’ records stay out of these requests. Avoid real inbox content and sensitive information.
 
@@ -124,6 +126,8 @@ Gmail is optional. The automated tests use simulated Gmail responses. Live OAuth
 
 ## Verification
 
+The local rules matched **24/24 development cases** after updating one expected action for the USD policy. On a separate first run with ten unseen, Nemotron-written pitches, **9/10 actions** matched. The miss was an unnecessary conflict hold for an approximate date. Run `npm run evaluate:holdout` to see each decision and [read the methodology](dataset/README.md#first-run-on-unseen-wording). Real-world accuracy remains unmeasured.
+
 ```sh
 npm run verify
 ```
@@ -136,6 +140,8 @@ The development batch command accepts an optional JSON array of pitches in [the 
 
 ## Scope and credits
 
-This prototype prices a single Instagram Reel in USD. Other scopes generally trigger questions. Campaign grouping uses normalized brand, launch, product or shared brief, and date. It may miss paraphrases or different posting days. The sample conflict check represents one skincare commitment. Broader calendar sync, legal review, live push ingestion, shared multi-manager editing and production access controls remain future work.
+This prototype prices a single Instagram Reel in USD. A lone dollar sign, “dollars” or “bucks” defaults to USD when no other currency is detected. The deal brief flags this assumption. Slash dates use US month/day order. Ambiguous prices, additional deliverables and unclear rights can trigger review. The rules can still miss unfamiliar wording, so verify the original before using any draft.
+
+Campaign grouping uses normalized brand, launch, product or shared brief, and date. It may miss paraphrases or different posting days. The sample conflict check reads a category and end date from the creator’s commitment. The vocabulary covers skincare, footwear, fitness and beverages. An unknown commitment or a missing year can require a manual check. Broader calendar sync, legal review, live push ingestion, shared multi-manager editing and production access controls remain future work.
 
 Codex assisted with design, implementation, testing and documentation. Ollama served Gemma 3 for extraction and draft rewriting. The [fictional portraits](ART.md) were generated with ImageGen. Campaign covers and marks are original SVG illustrations. The palette and typography reference [OVO Talent](https://ovotalent.com/). Local fonts are Inter, Bodoni Moda and DM Mono through Fontsource. React, Vite, Lucide, PostalMime, Zod, TypeScript and Playwright provide the UI and tooling. The project is a hackathon prototype.
