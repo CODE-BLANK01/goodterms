@@ -200,6 +200,19 @@ function InboxApp({
       (!!a.draft && isStale(p, a.draft, store.edits[p.id]))
     )
   }
+  function labelFor({ p, a }: Row) {
+    const meta = store.meta[p.id],
+      edit = store.edits[p.id]
+    const status = reminder(meta, now)
+    if (status === 'snoozed' && meta.wakeAt) return 'Until ' + displayTime(meta.wakeAt, now)
+    if (status === 'due') return 'Follow up'
+    if (hasNewTerms(p, meta?.seenRevision)) return 'Updated offer'
+    if (a.draft && isStale(p, a.draft, edit)) return 'Review draft'
+    if (a.draft && edit) return edit.saved ? 'Saved' : 'Edited'
+    if (store.reviewed.includes(p.id)) return 'Reviewed'
+    if (!a.review || a.action === 'Blocked') return a.kind
+    return a.action === 'Review rights' ? 'Usage rights' : a.action
+  }
   function inFolder(row: Row, folder: string) {
     const { p, a } = row
     const i = p.id
@@ -234,6 +247,7 @@ function InboxApp({
           .includes(q.toLowerCase().trim()),
     )
     .sort((a, b) => order(b) - order(a))
+  const cleared = !visible.length && filter === 'All mail' && !q && kind === 'All types'
   const current = visible.find((r) => r.p.id === id) ?? visible[0]
   const index = visible.indexOf(current)
   const currentId = current?.p.id
@@ -287,6 +301,7 @@ function InboxApp({
     pop('batch')
   }
   function close() {
+    setNow(Date.now())
     if (popup === 'batch') setFiles([])
     pop(null)
   }
@@ -352,7 +367,7 @@ function InboxApp({
     )
     return true
   }
-  function updatePitch(p: Pitch) {
+  function updatePitch(p: Pitch, fallback = false) {
     const duplicate = p.gmail
       ? store.pitches.find((m) => m.id === p.id)
       : p.messageId
@@ -363,14 +378,22 @@ function InboxApp({
       tell('Already imported · Opened existing pitch')
       return
     }
-    accept([p])
+    if (accept([p]) && fallback) tell('Local AI unavailable · Analyzed with local rules')
   }
   function editFor(i: string, value: Edit | undefined) {
     const edits = { ...store.edits }
     if (value) edits[i] = value
     else delete edits[i]
     const saved = commit({ ...store, edits, reviewed: store.reviewed.filter((k) => k !== i) })
-    if (saved && filter === 'Saved') {
+    const row = rows.find((r) => r.p.id === i)
+    const leavesReview =
+      filter === 'Review' &&
+      row &&
+      !row.a.review &&
+      !hasNewTerms(row.p, store.meta[i]?.seenRevision) &&
+      reminder(store.meta[i], now) !== 'due' &&
+      !isStale(row.p, row.a.draft, value)
+    if (saved && (filter === 'Saved' || leavesReview)) {
       select(i)
       filterBy('All mail')
     }
@@ -698,8 +721,6 @@ function InboxApp({
             <div className="messages">
               {visible.map(({ p, c, a }) => {
                 const meta = store.meta[p.id],
-                  status = reminder(meta, now),
-                  changed = store.edits[p.id],
                   chosen = p.id === current?.p.id
                 return (
                   <button
@@ -724,25 +745,7 @@ function InboxApp({
                         <span className="recipient">{c.name}</span>
                         <i />
                         <span className={needsReview({ p, c, a }) ? 'warn' : ''}>
-                          {status === 'snoozed'
-                            ? 'Until ' + displayTime(meta.wakeAt!, now)
-                            : status === 'due'
-                              ? 'Follow up'
-                              : hasNewTerms(p, meta?.seenRevision)
-                                ? 'Updated offer'
-                                : a.draft && isStale(p, a.draft, changed)
-                                  ? 'Review draft'
-                                  : a.draft && changed?.saved
-                                    ? 'Saved'
-                                    : changed && a.draft
-                                      ? 'Edited'
-                                      : store.reviewed.includes(p.id)
-                                        ? 'Reviewed'
-                                        : a.review && a.action !== 'Blocked'
-                                          ? a.action === 'Review rights'
-                                            ? 'Usage rights'
-                                            : a.action
-                                          : a.kind}
+                          {labelFor({ p, c, a })}
                         </span>
                       </div>
                     </div>
@@ -751,10 +754,27 @@ function InboxApp({
               })}
               {!visible.length && (
                 <div className="empty">
-                  {filter === 'Saved' ? 'Saved drafts will appear here.' : 'No messages here.'}
-                  <button className="link" onClick={resetFilters}>
-                    Back to all mail
-                  </button>
+                  {cleared ? (
+                    <>
+                      {snoozed
+                        ? 'All active conversations are snoozed.'
+                        : 'All conversations are archived.'}
+                      <button className="link" onClick={() => folder(snoozed ? 'Snoozed' : 'Archived')}>
+                        {snoozed ? 'Open snoozed mail' : 'Open archive'}
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      {filter === 'Saved'
+                        ? 'Saved drafts will appear here.'
+                        : filter === 'Review'
+                          ? 'Nothing needs review.'
+                          : 'No messages here.'}
+                      <button className="link" onClick={resetFilters}>
+                        Back to all mail
+                      </button>
+                    </>
+                  )}
                 </div>
               )}
             </div>
@@ -800,7 +820,9 @@ function InboxApp({
           ) : (
             <div className="empty big">
               <Inbox size={34} />
-              <h3>{filter === 'Review' ? 'You’re all caught up.' : 'No conversation selected'}</h3>
+              <h3>
+                {filter === 'Review' || cleared ? 'You’re all caught up.' : 'No conversation selected'}
+              </h3>
             </div>
           )}
         </main>

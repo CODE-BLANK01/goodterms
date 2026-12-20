@@ -144,7 +144,7 @@ export function ImportPitch({
   original?: Pitch
   sample?: boolean
   batch?: (files: File[]) => void
-  onSubmit: (p: Pitch) => void
+  onSubmit: (p: Pitch, fallback?: boolean) => void
 }) {
   const [matched, match] = useState(true)
   const [p, set] = useState<Pitch>(
@@ -176,7 +176,9 @@ export function ImportPitch({
   const [phase, step] = useState('Reading pitch…')
   const [seconds, elapsed] = useState(0)
   const [busy, wait] = useState(false),
-    [ai, toggle] = useState(true),
+    [ai, toggle] = useState(() =>
+      ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname),
+    ),
     [error, err] = useState('')
   useEffect(() => {
     if (!busy) return
@@ -213,11 +215,13 @@ export function ImportPitch({
         step('Reading pitch…')
         const start = performance.now()
         try {
-          const insight = ai ? await ask({ task: 'read', subject: p.subject, body: p.body }) : undefined
+          const insight = ai
+            ? await ask({ task: 'read', subject: p.subject, body: p.body }).catch(() => undefined)
+            : undefined
           if (canceled.current) return
           const pitch = { ...p, insight, receivedAt: Date.now(), time: 'Now', latency: 0 }
           const base = analyze(pitch, people[p.creator]).draft
-          if (ai && base) {
+          if (insight && base) {
             step('Writing reply…')
             try {
               pitch.generated = {
@@ -229,9 +233,9 @@ export function ImportPitch({
             }
           }
           pitch.latency = performance.now() - start
-          if (!canceled.current) onSubmit(pitch)
+          if (!canceled.current) onSubmit(pitch, ai && !insight)
         } catch (e) {
-          err((e as Error).message + ' You can switch off local AI to use rules.')
+          err((e as Error).message)
         } finally {
           wait(false)
         }
@@ -394,7 +398,7 @@ export function ImportPitch({
         )}
         <label className="check">
           <input type="checkbox" checked={ai} onChange={() => toggle(!ai)} />
-          Use local AI <small>Ollama</small>
+          Use local AI <small>Ollama · Falls back to local rules</small>
         </label>
         {error && (
           <p role="alert" className="notice">
