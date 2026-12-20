@@ -2,6 +2,7 @@ import { createRoot } from 'react-dom/client'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Inbox,
+  FlaskConical,
   Layers3,
   UsersRound,
   Plus,
@@ -29,6 +30,7 @@ import { seed, roster, type Pitch, type Creator, type Insight } from './data.ts'
 import { analyze, groupRows, type Row, kinds } from './engine.ts'
 import { Avatar, Brand, Logo } from './identity.tsx'
 import { Collection, Compare, ImportPitch, Modal, Profile } from './controls.tsx'
+import { Evaluation } from './evaluation-page.tsx'
 import { Reader } from './reader.tsx'
 import { AddonSetup } from './addon-setup.tsx'
 import { disconnect } from './google.ts'
@@ -80,7 +82,7 @@ const initial: Store = {
   meta: {},
 }
 const empty: Store = { ...initial, people: [], pitches: [] }
-const tabs = ['Inbox', 'Campaigns', 'Roster'] as const
+const tabs = ['Inbox', 'Campaigns', 'Roster', 'Evaluation'] as const
 type Page = (typeof tabs)[number]
 type Popup =
   | 'addon'
@@ -152,7 +154,7 @@ function InboxApp({
       window.removeEventListener('focus', refresh)
     }
   }, [])
-  const [page, setPage] = useState<Page>('Inbox'),
+  const [page, setPage] = useState<Page>(location.hash === '#evaluation' ? 'Evaluation' : 'Inbox'),
     [id, select] = useState(() => stored(key + '.thread') || store.pitches[0]?.id || ''),
     [filter, filterBy] = useState('All mail'),
     [kind, kindBy] = useState('All types')
@@ -163,6 +165,14 @@ function InboxApp({
     [person, choose] = useState(0),
     [compareId, comparing] = useState(''),
     [mobile, reading] = useState(false)
+  useEffect(() => {
+    if (page === 'Evaluation' || location.hash === '#evaluation')
+      history.replaceState(
+        null,
+        '',
+        location.pathname + location.search + (page === 'Evaluation' ? '#evaluation' : ''),
+      )
+  }, [page])
   const [toast, say] = useState(''),
     timer = useRef<number>(0)
   function tell(text: string) {
@@ -504,7 +514,7 @@ function InboxApp({
         </button>
         <nav>
           {tabs.map((s, i) => {
-            const Icon = [Inbox, Layers3, UsersRound][i]
+            const Icon = [Inbox, Layers3, UsersRound, FlaskConical][i]
             return (
               <button
                 key={s}
@@ -585,7 +595,9 @@ function InboxApp({
           </div>
         </div>
       </header>
-      {page !== 'Inbox' ? (
+      {page === 'Evaluation' ? (
+        <Evaluation />
+      ) : page !== 'Inbox' ? (
         <Collection
           key={page}
           add={() => pop('add')}
