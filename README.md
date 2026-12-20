@@ -19,7 +19,7 @@ Open [the inbox](http://127.0.0.1:5198). No account or API key is required. The 
 
 1. Open Maya’s Solra pitch. Select **Why?** to see why a $2,000 offer gets a $3,500 counter. Click a deal term to highlight the underlying evidence.
 2. Select **1 usage exception**. Expand **$4,100 below approved rates** to see four individual gaps, then select **Only exceptions**. The total represents potential negotiation value, with no assumption of recovered revenue. Inspect Cleo’s paid rights request and Theo’s conflict. On a narrow screen use **Compare offers** below the subject.
-3. Return to Maya. Edit the draft and use **Save & next**. Find it in **Saved**. Try **Update offer** → **Match Maya’s rate**. Turn off **Use local AI** for immediate offline analysis. Compare the revised suggestion with your edit. The other creators’ terms stay unchanged. Reopen the comparison to see the pricing gap fall to $2,600.
+3. Return to Maya. Edit the draft and use **Save & next**. Find it in **Saved**. Try **Update offer** → **Match Maya’s rate**. Leave the model checkbox off for immediate offline analysis. Compare the revised suggestion with your edit. The other creators’ terms stay unchanged. Reopen the comparison to see the pricing gap fall to $2,600.
 4. Select **New pitch** and load the example or import [the sample message](samples/meridian.eml). A manual pitch requires the sender, brand, creator, subject and text. Check the recipient before analyzing. The message menu exports an unsent draft file. Imported test mail includes reply headers. Mail clients differ in how they display unsent files.
 5. Choose the avatar → **Reset inbox** to restore the original scenario. Reset clears the sample workspace only. Your own workspace and external drafts stay intact. Use `/` to search and `J` or `K` to move through mail.
 
@@ -52,14 +52,44 @@ Search by specialty, name or niche. Try “boxing” for Jordan or “concert ma
 
 ![Good Terms roster with 15 individual portraits](docs/roster.png)
 
-## Live model
+## A counteroffer with a catch
 
-Run Ollama locally with `gemma3:4b` installed. The server uses the loopback endpoint on port 11434. To use another installed model with structured output support, launch with `OLLAMA_MODEL=model-name npm run demo`. No model weights are included. The Vite development and preview servers provide the model route. A static build on its own supports replay and local rules. New pitches default to local rules outside loopback. If the model read fails, the inbox reports the fallback and analyzes the message with local rules.
+Open Maya’s original Solra message. Choose **Update offer** → **Match Maya’s rate** and **Add a request to boost the post**. Analyze the revision. The fee reaches $3,500, but the media buyer now wants to promote the Reel from Maya’s handle. The inbox quotes that request, flags the second usage exception across the roster and proposes separate licensing.
 
-- **New pitch** and **Update offer** use live extraction when the checkbox is selected. The model returns structured terms and a category. Code verifies excerpts against the source, checks risk, applies the selected creator’s policies, and produces a draft. The second model pass rewrites only the permitted draft. If that pass fails validation, the original template remains. The **Why?** section distinguishes replay, rules and live analysis.
-- **Refine** needs the local model. It offers a comparison before replacing any text. Validation compares amounts and selected commercial terms, and rejects several commitment phrases. It cannot guarantee semantic equivalence. Read the draft before using it.
-- The seeded replay comes from `npm run cache`. This runs the local model and replaces `src/cache.json`. Review the changed results and rerun tests before recording. A changed creator rate can invalidate a cached draft.
-- The browser stores synthetic messages and edits in local storage on the current origin. This demo has no authentication or shared database. Run it on loopback only. Do not put private mail or credentials in the app.
+Edit the reply to say “The fee includes paid usage.” The review warning holds Save, Copy, Export and Gmail handoff. Replace it with “The fee excludes paid usage.” The warning clears. Your changes stay editable in the browser.
+
+Rule checks look for unsupported prices, licensing grants, longer usage, commitments and internal pricing language. **Review with OpenRouter** or **Review with Ollama** adds an independent model pass. It checks the current reply against the pitch and the policy draft. The reviewer chooses evidence from sentences in the edited text. A model price warning without pricing evidence is shown as a note. Findings only apply to the exact reviewed version. A new edit needs a fresh model review. These checks can miss subtle language or flag a legitimate reply. Read every draft before use.
+
+## Live AI
+
+The Vite development and preview servers run the model endpoints. Serve on loopback. Static builds can run the inbox, replays and rule evaluations offline. A public deployment would need an authenticated server with usage limits before enabling paid calls.
+
+### OpenRouter
+
+1. Add `OPENROUTER_API_KEY` to the ignored `.env.local` file next to `package.json`. Keep existing Google settings. Never use a `VITE_` prefix for private keys.
+2. The default is `openai/gpt-4.1-mini`. To change it, set `OPENROUTER_MODEL` to a model supporting [structured outputs](https://openrouter.ai/docs/guides/features/structured-outputs). The server requests strict JSON schemas and [provider routing](https://openrouter.ai/docs/guides/routing/provider-selection) with required parameters and data collection denied.
+3. Restart `npm run demo`. Choose **New pitch** → **Load example** → **Use OpenRouter** → **Analyze pitch**. Hosted analysis is opt-in per pitch. **Why?** identifies the provider, elapsed time, proposed action and final policy decision.
+
+Hosted analysis shares synthetic subject and message text, the previous offer if present, extracted terms and the approved reply with OpenRouter and its model provider. The reply can include names and proposed prices. **Refine** shares the current draft. Model review shares the source, policy draft and edited draft. The private note field, OAuth tokens and other creators’ records stay out of these requests. Avoid real inbox content and sensitive information.
+
+### Local inference
+
+Without a hosted key, the server uses Ollama at `127.0.0.1:11434` with `gemma3:4b` installed. Set `AI_PROVIDER=ollama` to keep inference local even with a configured key. Set `OLLAMA_MODEL` to use another installed model with structured output support. No weights are included.
+
+### How a reply is built
+
+- The model extracts source phrases, proposes an action and quotes risky clauses. Good Terms rejects unsupported quotes. Local policies check creator rates, scope, licensing, conflicts and unsafe requests. A model suggestion cannot clear a policy hold.
+- For eligible pitches, a second pass personalizes the opening and may replace a follow-up question. Code retains the commercial proposal, checks protected terms and falls back to a template if validation or composition fails. A failed read in the inbox falls back to rules.
+- **Refine** shows a comparison before replacing a draft. **Why?** distinguishes a live read from a saved replay or rules. Sample creator changes can invalidate a cached draft.
+- `npm run cache` replaces `src/cache.json` using the configured model. Run it only with synthetic data. Hosted inference uses credits.
+
+## Evaluation
+
+Open [Evaluation](http://127.0.0.1:5198/#evaluation) for 24 inbox pitches, eight offer revisions and eight edited drafts. It runs the rules locally on the development set. Inspect a row for its message, expected labels, actual output and rationale. The download button exports synthetic results as JSON.
+
+Select **6 cases** for a live spot check or **All 40** to run the full suite with the configured model. Live runs use up to 10 or 72 model requests respectively. **Stop** prevents additional requests. An in-flight request can still incur a charge. Initial model decisions are shown separately from final decisions after policy. This includes price warnings downgraded to notes. Failed reads and reviews count as misses. Template fallbacks are visible and scored on their output. Export results before leaving the page. These cases were used to build the system and do not estimate accuracy on unseen mail.
+
+![Six local model cases with the policy decisions and the initial model score](docs/evaluation.png)
 
 ## Gmail side panel
 
@@ -98,9 +128,9 @@ npm run build
 npm run --silent batch
 ```
 
-With the demo running on port 5198 and Google Chrome installed, run `npm run test:browser`. Use `LIVE=1 npm run test:browser` to include the local model on the synthetic import. The browser tests use temporary profiles and include the Gmail setup preview. The add-on tests execute the generated script with simulated Gmail and CardService events. They exercise workspace isolation, private notes, timed reminders, offer history, batch imports, reply threading and offline fallback. Screenshots are saved under /tmp. Tests cover campaign separation, changes of budget, scope uncertainty, draft preservation, high-risk messages, synthetic EML, simulated Gmail, and mobile navigation.
+With the demo running on port 5198 and Google Chrome installed, run `npm run test:browser`. With Ollama selected on the running server, use `LIVE=1 npm run test:browser` to include local inference on the synthetic import. The hosted path uses simulated responses in the browser tests. The browser tests use temporary profiles and include the Gmail setup preview. The add-on tests execute the generated script with simulated Gmail and CardService events. They exercise workspace isolation, private notes, timed reminders, offer history, batch imports, reply threading and offline fallback. Screenshots are saved under /tmp. Tests cover campaign separation, changes of budget, scope uncertainty, draft preservation, high-risk messages, synthetic EML, simulated Gmail, and mobile navigation.
 
-The development batch command accepts an optional JSON array of pitches in [the local format](src/data.ts) and an optional `--ai` flag for local model extraction. Creator numbers index the fictional roster. It rejects missing or duplicate IDs. The [synthetic dataset and evaluation report](dataset/README.md) include 15 creator profiles, 22 demo messages and 24 separately labeled development pitches. Run `npm run evaluate` for the rules check or `npm run evaluate -- --live --quick` for five fresh local model calls. These are project-defined formats and measurements. The public [OVO brief](https://ovo-hack-48.devpost.com/) mentions an Arena export but the organizer format has not been verified.
+The development batch command accepts an optional JSON array of pitches in [the local format](src/data.ts) and an optional `--ai` flag for extraction with the configured provider. Creator numbers index the fictional roster. It rejects missing or duplicate IDs. The [synthetic dataset and evaluation report](dataset/README.md) include 15 creator profiles, 22 demo messages and 24 separately labeled development pitches. Run `npm run evaluate` for the rules check or `npm run evaluate -- --live --quick` for five pitches with the configured model. Hosted runs consume credits. These are project-defined formats and measurements. The public [OVO brief](https://ovo-hack-48.devpost.com/) mentions an Arena export but the organizer format has not been verified.
 
 ## Scope and credits
 
