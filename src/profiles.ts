@@ -76,3 +76,5 @@ export const profiles: Record<string, { portrait: string; specialty: string; bio
     bio: 'Explores sculptural draping and monochrome streetwear.',
   },
 }
+
+export const profileOf = (name: string) => (Object.hasOwn(profiles, name) ? profiles[name] : undefined)

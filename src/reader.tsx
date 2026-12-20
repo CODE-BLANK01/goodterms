@@ -29,6 +29,7 @@ import {
   Mail,
   PanelRight,
   History,
+  Clock3,
   ArrowDownRight,
   FilePenLine,
   Download,
@@ -36,8 +37,22 @@ import {
 import { usd, type Row, type Analysis } from './engine.ts'
 import { Avatar, Brand, Cover } from './identity.tsx'
 import { ask, Modal } from './controls.tsx'
-import type { Edit } from './main.tsx'
+import { Note } from './workflow-ui.tsx'
+import {
+  reminder,
+  displayTime,
+  appointment,
+  isStale,
+  changes,
+  type Edit,
+  type ThreadMeta,
+} from './workflow.ts'
 type Props = {
+  meta: ThreadMeta
+  now: number
+  schedule: () => void
+  clearReminder: () => void
+  saveNote: (note: string) => boolean
   row: Row
   group: Row[]
   index: number
@@ -77,6 +92,11 @@ export function Reader(props: Props) {
   const {
     row: { p, c, a },
     group,
+    meta,
+    now,
+    schedule,
+    clearReminder,
+    saveNote,
     index,
     count,
     go,
@@ -104,7 +124,10 @@ export function Reader(props: Props) {
     [suggestion, review] = useState(''),
     [copied, copy] = useState(false)
   const value = edit?.value ?? a.draft
-  const stale = !!edit && edit.base !== a.draft
+  const stale = isStale(p, a.draft, edit)
+  const revision = p.history?.length ?? 0
+  const status = reminder(meta, now)
+  const diff = changes(p)
   const field = useRef<HTMLTextAreaElement>(null)
   const text = useRef<HTMLDivElement>(null)
   const source = fact ? a.evidence[fact] : '',
@@ -144,7 +167,7 @@ export function Reader(props: Props) {
           <button className="compare" onClick={compare}>
             <span className="faces">
               {group.slice(0, 3).map((r) => (
-                <Avatar key={r.c.id} id={r.c.id} size={25} />
+                <Avatar key={r.c.id} name={r.c.name} size={25} />
               ))}
             </span>
             <b>{group.length} creators</b>
@@ -185,7 +208,7 @@ export function Reader(props: Props) {
       <section className="creator">
         <h3>Creator</h3>
         <button className="person" onClick={profile}>
-          <Avatar id={c.id} size={41} />
+          <Avatar name={c.name} size={41} />
           <div>
             <strong>{c.name}</strong>
             <span>{c.niche}</span>
@@ -202,6 +225,7 @@ export function Reader(props: Props) {
         </div>
         {c.conflict && <div className="notice">{c.conflict}</div>}
       </section>
+      <Note value={meta.note ?? ''} save={saveNote} />
       {!p.gmail && (
         <button className="link revise" onClick={revise}>
           <FilePenLine /> Update offer
@@ -236,6 +260,16 @@ export function Reader(props: Props) {
             <button className="icon mobilebrief" aria-label="Deal brief" onClick={() => expand(true)}>
               <PanelRight />
             </button>
+            {!archived && (
+              <button
+                className={'icon ' + (status ? 'on' : '')}
+                aria-label={status === 'snoozed' ? 'Unsnooze' : 'Snooze'}
+                title={status === 'snoozed' ? 'Unsnooze' : 'Snooze'}
+                onClick={status === 'snoozed' ? clearReminder : schedule}
+              >
+                <Clock3 />
+              </button>
+            )}
             <button
               className="icon"
               onClick={bookmark}
@@ -274,6 +308,17 @@ export function Reader(props: Props) {
             </button>
           </div>
         </div>
+        {meta.wakeAt && (
+          <div className="reminder">
+            <Clock3 />
+            <div>
+              <b>{status === 'due' ? 'Follow up' : 'Snoozed until'}</b> {appointment(meta.wakeAt)}
+            </div>
+            <button className="link" onClick={clearReminder}>
+              {status === 'due' ? 'Dismiss' : 'Return to inbox'}
+            </button>
+          </div>
+        )}
         <h2 className="title">{p.subject}</h2>
         {group.length > 1 && (
           <button className="mobilegroup link" onClick={compare}>
@@ -288,7 +333,9 @@ export function Reader(props: Props) {
               to {c.name} <ChevronDown size={13} />
             </button>
           </div>
-          <time>{p.time}</time>
+          <time title={p.receivedAt ? appointment(p.receivedAt) : undefined}>
+            {p.receivedAt ? displayTime(p.receivedAt, now) : p.time}
+          </time>
           <div className="dropdown">
             <button className="icon" aria-label="Message options" onClick={() => menu(!more)}>
               <Ellipsis />
@@ -334,18 +381,33 @@ export function Reader(props: Props) {
             )}
           </div>
         </div>
-        {p.history && (
-          <button className="history link" onClick={() => past(!history)}>
-            <History />
-            {history ? 'Hide previous offers' : 'View previous offers'} ({p.history.length})
-          </button>
+        {!!revision && (
+          <div className="offer-diff">
+            <button className="history" onClick={() => past(!history)} aria-expanded={history}>
+              <History />
+              <strong>Offer updated</strong>
+              <span>
+                {history ? 'Hide history' : 'View history'} ({revision})
+              </span>
+              <ChevronDown className={history ? 'up' : ''} />
+            </button>
+            {diff.map((item) => (
+              <div className="change" key={item.label}>
+                <span>{item.label}</span>
+                <del>{item.old}</del>
+                <ArrowRight size={14} />
+                <b>{item.current}</b>
+              </div>
+            ))}
+            {history &&
+              p.history?.map((item, i) => (
+                <div className="prior" key={i}>
+                  <b>Offer {i + 1}</b> <time>{p.previousTimes?.[i]}</time>
+                  <p>{item}</p>
+                </div>
+              ))}
+          </div>
         )}
-        {history &&
-          p.history?.map((item, i) => (
-            <p className="old" key={i}>
-              {item}
-            </p>
-          ))}
         <div ref={text} className="bodycopy">
           {p.body.split(/\n\n+/).map((para, i) => {
             const start = offset >= 0 ? para.toLowerCase().indexOf(source.toLowerCase()) : -1
@@ -376,7 +438,7 @@ export function Reader(props: Props) {
                   <button
                     className="refine"
                     onClick={() => styles(!refine)}
-                    disabled={busy || !value.trim()}
+                    disabled={busy || stale || !value.trim()}
                   >
                     {busy ? (
                       <>
@@ -450,7 +512,7 @@ export function Reader(props: Props) {
           {!a.draft && !why && <p>{a.why}</p>}
           {stale && (
             <div className="notice">
-              Terms changed. Your previous draft is preserved.{' '}
+              This draft needs review. Your previous text is preserved.{' '}
               {a.draft && (
                 <button className="link" onClick={() => review(a.draft)}>
                   Compare suggestion
@@ -465,7 +527,12 @@ export function Reader(props: Props) {
               aria-label="Edit suggested reply"
               value={value}
               onChange={(e) =>
-                change({ value: e.target.value, base: edit?.base ?? a.draft, saved: false })
+                change({
+                  value: e.target.value,
+                  base: edit?.base ?? a.draft,
+                  revision: edit ? (edit.revision ?? 0) : revision,
+                  saved: false,
+                })
               }
             />
           )}
@@ -483,7 +550,7 @@ export function Reader(props: Props) {
                     >
                       <RotateCcw />
                     </button>
-                    <small>{edit.saved ? 'Saved' : 'Edited'}</small>
+                    <small>{stale ? 'Previous draft' : edit.saved ? 'Saved' : 'Edited'}</small>
                   </>
                 ) : (
                   <>
@@ -520,7 +587,7 @@ export function Reader(props: Props) {
             <button
               className="link"
               onClick={() => {
-                if (stale) change({ value, base: a.draft, saved: false })
+                if (stale) change({ value, base: a.draft, revision, saved: false })
                 review('')
               }}
             >
@@ -530,7 +597,7 @@ export function Reader(props: Props) {
               className="primary"
               onClick={() => {
                 if (suggestion === a.draft) change()
-                else change({ base: a.draft, value: suggestion, saved: false })
+                else change({ base: a.draft, value: suggestion, revision, saved: false })
                 review('')
               }}
             >

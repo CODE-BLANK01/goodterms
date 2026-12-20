@@ -1,10 +1,33 @@
-import { profiles } from './profiles.ts'
-import { roster } from './data.ts'
+import { profileOf } from './profiles.ts'
+
 import { useId } from 'react'
-export function Avatar({ id, size = 24 }: { id: number; size?: number }) {
-  const profile = profiles[roster[id]?.name]
-  if (!profile)
-    return <span className="avatar manager" aria-hidden style={{ width: size, height: size }} />
+export function Avatar({ name, size = 24 }: { name?: string; size?: number }) {
+  if (!name) return <span className="avatar manager" aria-hidden style={{ width: size, height: size }} />
+  const profile = profileOf(name)
+  if (!profile) {
+    const initials = name
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((w) => w[0])
+      .join('')
+      .toUpperCase()
+    const hue = Array.from(name).reduce((sum, ch) => sum + ch.charCodeAt(0) * 13, 0) % 360
+    return (
+      <span
+        className="avatar monogram"
+        aria-hidden
+        style={{
+          width: size,
+          height: size,
+          fontSize: size * 0.37,
+          background: 'hsl(' + hue + ' 55% 88%)',
+          color: 'hsl(' + hue + ' 45% 25%)',
+        }}
+      >
+        {initials}
+      </span>
+    )
+  }
   return <img className="avatar" width={size} height={size} alt="" src={profile.portrait} />
 }
 export function Logo() {
@@ -26,6 +49,16 @@ const brands: Record<string, string[]> = {
   'Nova Labs': ['#1946b9', '#dce7ff', '#688be0', '#113884'],
   Rove: ['#282520', '#fbe28c', '#efbe29', '#a54813'],
   Upstart: ['#77716c', '#ebe9e4', '#ababab', '#565651'],
+}
+function palette(name: string) {
+  if (Object.hasOwn(brands, name)) return brands[name]
+  const hue = Array.from(name).reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) % 360, 0)
+  return [
+    'hsl(' + hue + ' 50% 25%)',
+    'hsl(' + hue + ' 75% 87%)',
+    'hsl(' + ((hue + 40) % 360) + ' 78% 65%)',
+    'hsl(' + hue + ' 48% 29%)',
+  ]
 }
 function Glyph({ brand }: { brand: string }) {
   if (brand === 'Solra')
@@ -65,7 +98,7 @@ function Glyph({ brand }: { brand: string }) {
   return <i>{brand[0].toUpperCase()}</i>
 }
 export function Brand({ name, size = 40 }: { name: string; size?: number }) {
-  const [color, background] = brands[name] ?? brands.Rove
+  const [color, background] = palette(name)
   return (
     <span
       className="brand"
@@ -76,7 +109,7 @@ export function Brand({ name, size = 40 }: { name: string; size?: number }) {
   )
 }
 export function Cover({ name }: { name: string }) {
-  const [, , sun, ground] = brands[name] ?? brands.Upstart
+  const [, , sun, ground] = palette(name)
   const id = useId().replaceAll(':', '')
   return (
     <div className="cover" style={{ background: ground }}>

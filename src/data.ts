@@ -45,6 +45,8 @@ export type Pitch = {
   subject: string
   body: string
   time: string
+  receivedAt?: number
+  previousTimes?: string[]
   gmail?: GmailSource
   recipientName?: string
   latency?: number

@@ -17,12 +17,34 @@ import {
   Archive,
   RotateCcw,
   Info,
+  Clock3,
+  StickyNote,
+  Settings2,
+  ArrowRight,
+  ArrowLeftRight,
+  UserPlus,
 } from 'lucide-react'
 import { seed, roster, type Pitch, type Creator, type Insight } from './data.ts'
 import { analyze, groupRows, type Row, kinds } from './engine.ts'
 import { Avatar, Brand, Logo } from './identity.tsx'
 import { Collection, Compare, ImportPitch, Modal, Profile } from './controls.tsx'
 import { Reader } from './reader.tsx'
+import { disconnect } from './google.ts'
+import { WorkspaceForm, NewCreator, Snooze } from './workflow-ui.tsx'
+import {
+  workspaceKey,
+  storageKey,
+  signed,
+  displayTime,
+  isStale,
+  hasNewTerms,
+  reminder,
+  appointment,
+  type ThreadMeta,
+  type Workspace,
+  type Identity,
+  type Edit,
+} from './workflow.ts'
 import replay from './cache.json'
 import '@fontsource-variable/inter'
 import '@fontsource/bodoni-moda/latin-700-italic.css'
@@ -30,9 +52,6 @@ import '@fontsource/dm-mono/latin-400.css'
 import './style.css'
 
 const cache: Record<string, { insight: Insight; body: string; suggested: string; base: string }> = replay
-// Keep the original storage key so the rename preserves local drafts and preferences.
-const key = 'first-reply.inbox.v1'
-export type Edit = { value: string; base: string; saved: boolean }
 type Store = {
   pitches: Pitch[]
   people: Creator[]
@@ -40,6 +59,8 @@ type Store = {
   archive: string[]
   bookmarks: string[]
   reviewed: string[]
+  meta: Record<string, ThreadMeta>
+  identity?: Identity
 }
 const initial: Store = {
   people: roster,
@@ -51,24 +72,71 @@ const initial: Store = {
   archive: [],
   bookmarks: [],
   reviewed: [],
+  meta: {},
 }
+const empty: Store = { ...initial, people: [], pitches: [] }
 const tabs = ['Inbox', 'Campaigns', 'Roster'] as const
 type Page = (typeof tabs)[number]
-type Popup = 'profile' | 'campaign' | 'new' | 'reset' | 'update' | 'help' | null
-const filters = ['All mail', 'Review', 'Saved', 'Starred', 'Archived']
+type Popup =
+  'profile' | 'campaign' | 'new' | 'reset' | 'update' | 'help' | 'workspace' | 'add' | 'snooze' | null
+const filters = ['All mail', 'Review', 'Saved', 'Starred', 'Archived', 'Snoozed']
 const toggle = (ids: string[], id: string) =>
   ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id]
-const readStore = (): Store => {
+function stored(key: string) {
   try {
-    return JSON.parse(localStorage.getItem(key) || 'null') ?? initial
+    return localStorage.getItem(key)
   } catch {
-    return initial
+    return null
+  }
+}
+function readStore(workspace: Workspace): Store {
+  const defaults = workspace === 'sample' ? initial : empty
+  try {
+    return { ...defaults, ...JSON.parse(stored(storageKey(workspace)) || 'null') }
+  } catch {
+    return defaults
   }
 }
 function App() {
-  const [store, write] = useState(readStore)
+  const [workspace, setWorkspace] = useState<Workspace>(() =>
+    stored(workspaceKey) === 'personal' && readStore('personal').identity ? 'personal' : 'sample',
+  )
+  function switchWorkspace(next: Workspace) {
+    disconnect()
+    try {
+      localStorage.setItem(workspaceKey, next)
+    } catch {
+      /* Storage may be disabled. */
+    }
+    setWorkspace(next)
+  }
+  return <InboxApp key={workspace} workspace={workspace} switchWorkspace={switchWorkspace} />
+}
+function InboxApp({
+  workspace,
+  switchWorkspace,
+}: {
+  workspace: Workspace
+  switchWorkspace: (next: Workspace) => void
+}) {
+  const personal = workspace === 'personal'
+  const key = storageKey(workspace)
+  const [store, write] = useState(() => readStore(workspace))
+  const identity = store.identity ?? { team: 'Sample inbox', signature: 'Alex' }
+  const [now, setNow] = useState(Date.now)
+  useEffect(() => {
+    const refresh = () => {
+      if (!document.querySelector('dialog[open]')) setNow(Date.now())
+    }
+    const tick = window.setInterval(refresh, 15000)
+    window.addEventListener('focus', refresh)
+    return () => {
+      clearInterval(tick)
+      window.removeEventListener('focus', refresh)
+    }
+  }, [])
   const [page, setPage] = useState<Page>('Inbox'),
-    [id, select] = useState(seed[0].id),
+    [id, select] = useState(() => stored(key + '.thread') || store.pitches[0]?.id || ''),
     [filter, filterBy] = useState('All mail'),
     [kind, kindBy] = useState('All types')
   const [q, query] = useState(''),
@@ -85,10 +153,10 @@ function App() {
     clearTimeout(timer.current)
     timer.current = window.setTimeout(() => say(''), 3200)
   }
-  function commit(next: Store) {
+  function commit(next: Store, target = key) {
     try {
-      localStorage.setItem(key, JSON.stringify(next))
-      write(next)
+      localStorage.setItem(target, JSON.stringify(next))
+      if (target === key) write(next)
       return true
     } catch {
       tell('Storage unavailable. Free space before saving.')
@@ -104,31 +172,94 @@ function App() {
         if (p.generated?.base === a.draft && p.generated.suggested) a.draft = p.generated.suggested
         else if (record?.suggested && record.body === p.body && record.base === a.draft)
           a.draft = record.suggested
+        a.draft = signed(a.draft, identity.signature)
         return { p, c, a }
       }),
-    [store.pitches, store.people],
+    [store.pitches, store.people, identity.signature],
   )
   const groups = useMemo(() => groupRows(rows), [rows])
-  function inFolder({ p, a }: Row, folder: string) {
+  function needsReview({ p, a }: Row) {
+    const meta = store.meta[p.id]
+    return (
+      reminder(meta, now) === 'due' ||
+      hasNewTerms(p, meta?.seenRevision) ||
+      (a.review && !store.reviewed.includes(p.id)) ||
+      (!!a.draft && isStale(p, a.draft, store.edits[p.id]))
+    )
+  }
+  function inFolder(row: Row, folder: string) {
+    const { p, a } = row
     const i = p.id
     if (folder === 'Archived') return store.archive.includes(i)
     if (store.archive.includes(i)) return false
-    if (folder === 'Review') return a.review && !store.reviewed.includes(i)
-    if (folder === 'Saved') return !!a.draft && store.edits[i]?.saved && store.edits[i].base === a.draft
+    const later = reminder(store.meta[i], now) === 'snoozed'
+    if (folder === 'Snoozed') return later
+    if (later) return false
+    if (folder === 'Review') return needsReview(row)
+    if (folder === 'Saved')
+      return !!a.draft && store.edits[i]?.saved && !isStale(p, a.draft, store.edits[i])
     if (folder === 'Starred') return store.bookmarks.includes(i)
     return true
   }
-  const visible = rows.filter(
-    (r) =>
-      inFolder(r, filter) &&
-      (kind === 'All types' || r.a.kind === kind) &&
-      [r.c.name, r.p.brand, r.p.body, r.p.subject, r.p.sender]
-        .join(' ')
-        .toLowerCase()
-        .includes(q.toLowerCase().trim()),
-  )
+  function metaFor(i: string, patch: ThreadMeta) {
+    return { ...store.meta, [i]: { ...store.meta[i], ...patch } }
+  }
+  const snoozed = rows.filter((r) => inFolder(r, 'Snoozed')).length
+  function order(row: Row) {
+    const meta = store.meta[row.p.id]
+    if (filter === 'Snoozed') return -(meta?.wakeAt || 0)
+    return reminder(meta, now) === 'due' ? meta!.wakeAt! : 0
+  }
+  const visible = rows
+    .filter(
+      (r) =>
+        inFolder(r, filter) &&
+        (kind === 'All types' || r.a.kind === kind) &&
+        [r.c.name, r.p.brand, r.p.body, r.p.subject, r.p.sender]
+          .join(' ')
+          .toLowerCase()
+          .includes(q.toLowerCase().trim()),
+    )
+    .sort((a, b) => order(b) - order(a))
   const current = visible.find((r) => r.p.id === id) ?? visible[0]
   const index = visible.indexOf(current)
+  const currentId = current?.p.id
+  useEffect(() => {
+    if (!currentId || page !== 'Inbox') return
+    select(currentId)
+    try {
+      localStorage.setItem(key + '.thread', currentId)
+    } catch {
+      /* Session-only selection. */
+    }
+    document.querySelector('.mail.chosen')?.scrollIntoView({ block: 'nearest' })
+  }, [key, currentId, page, filter])
+  function schedule(wakeAt?: number) {
+    if (!currentId || !commit({ ...store, meta: metaFor(currentId, { wakeAt }) })) return
+    close()
+    if (wakeAt) {
+      reading(false)
+      tell('Snoozed until ' + appointment(wakeAt))
+    } else {
+      if (filter === 'Snoozed') resetFilters()
+      select(currentId)
+      tell('Reminder cleared')
+    }
+  }
+  function saveIdentity(input: Identity) {
+    if (personal) {
+      if (commit({ ...store, identity: input })) {
+        close()
+        tell('Workspace updated')
+      }
+    } else if (commit({ ...empty, identity: input }, storageKey('personal'))) switchWorkspace('personal')
+  }
+  function addCreator(creator: Creator) {
+    if (commit({ ...store, people: [...store.people, creator] })) {
+      close()
+      tell(creator.name + ' added to roster')
+    }
+  }
   const groupFor = (i: string) =>
     groups.find((g) => g[0].a.group === rows.find((r) => r.p.id === i)?.a.group)!
   function resetFilters() {
@@ -140,13 +271,15 @@ function App() {
   function close() {
     pop(null)
   }
-  function open(i: string) {
+  function open(i: string, inbox = false) {
     close()
     resetFilters()
     setPage('Inbox')
     select(i)
     reading(true)
+    if (inbox) return
     if (store.archive.includes(i)) filterBy('Archived')
+    else if (reminder(store.meta[i], now) === 'snoozed') filterBy('Snoozed')
   }
   function showProfile(i: number) {
     choose(i)
@@ -179,6 +312,8 @@ function App() {
     if (
       !commit({
         ...store,
+        archive: store.archive.filter((k) => k !== p.id),
+        meta: metaFor(p.id, { wakeAt: undefined }),
         edits: store.edits[p.id]
           ? { ...store.edits, [p.id]: { ...store.edits[p.id], saved: false } }
           : store.edits,
@@ -187,7 +322,7 @@ function App() {
       })
     )
       return
-    open(p.id)
+    open(p.id, true)
     tell(
       p.insight
         ? 'Local AI · ' + ((p.latency ?? 0) / 1000).toFixed(1) + 's'
@@ -198,7 +333,12 @@ function App() {
     const edits = { ...store.edits }
     if (value) edits[i] = value
     else delete edits[i]
-    return commit({ ...store, edits })
+    const saved = commit({ ...store, edits, reviewed: store.reviewed.filter((k) => k !== i) })
+    if (saved && filter === 'Saved') {
+      select(i)
+      filterBy('All mail')
+    }
+    return saved
   }
   function finish() {
     const { p, a } = current,
@@ -211,14 +351,20 @@ function App() {
     if (
       !commit({
         ...store,
-        edits: a.draft ? { ...store.edits, [i]: { base: a.draft, value, saved: true } } : store.edits,
+        meta: metaFor(i, { wakeAt: undefined, seenRevision: p.history?.length ?? 0 }),
+        edits: a.draft
+          ? {
+              ...store.edits,
+              [i]: { base: a.draft, value, saved: true, revision: p.history?.length ?? 0 },
+            }
+          : store.edits,
         reviewed: [...new Set([...store.reviewed, i])],
       })
     )
       return
     tell(a.draft ? 'Draft saved locally · Nothing sent' : 'Marked reviewed · No reply sent')
     const next = [...visible.slice(index + 1), ...visible.slice(0, index)].find(
-      (r) => !store.reviewed.includes(r.p.id) && !store.edits[r.p.id]?.saved,
+      (r) => needsReview(r) || (!store.reviewed.includes(r.p.id) && !inFolder(r, 'Saved')),
     )
     if (next) openNext(next.p.id)
     else reading(false)
@@ -263,6 +409,13 @@ function App() {
     }
   })
   const selectMenu = (s: string) => showMenu(menu === s ? '' : s)
+  const start = () => pop(store.people.length ? 'new' : 'add')
+  const startLabel = store.people.length ? 'New pitch' : 'Add creator'
+  const other = menu === 'account' && !personal ? readStore('personal').identity : undefined
+  function fromMenu(target: Popup) {
+    showMenu('')
+    pop(target)
+  }
   return (
     <>
       <header className="top">
@@ -297,39 +450,60 @@ function App() {
           })}
         </nav>
         <div className="actions">
-          <button className="new" onClick={() => pop('new')} aria-label="New pitch">
+          <button className="new" onClick={start} aria-label={startLabel}>
             <Plus />
-            <span>New pitch</span>
+            <span>{startLabel}</span>
           </button>
           <div className="dropdown">
-            <button aria-label="Demo settings" className="me" onClick={() => selectMenu('account')}>
-              <Avatar id={15} size={32} />
+            <button
+              aria-label="Workspace menu"
+              aria-expanded={menu === 'account'}
+              className="me"
+              onClick={() => selectMenu('account')}
+            >
+              <span className="team-label">{identity.team}</span>
+              <Avatar name={personal ? identity.signature : undefined} size={32} />
               <ChevronDown size={14} />
             </button>
             {menu === 'account' && (
-              <div className="menu">
+              <div className="menu work-menu">
                 <div className="account">
-                  <b>Alex Morgan</b>
-                  <small>OVO · Demo workspace</small>
+                  <b>{identity.team}</b>
+                  <small>
+                    {personal ? 'Signing as ' + identity.signature : 'Fictional roster · Alex Morgan'}
+                  </small>
                 </div>
-                <button
-                  onClick={() => {
-                    pop('help')
-                    showMenu('')
-                  }}
-                >
+                {personal && (
+                  <button onClick={() => fromMenu('workspace')}>
+                    <Settings2 />
+                    Workspace settings
+                  </button>
+                )}
+                {personal || other ? (
+                  <button onClick={() => switchWorkspace(personal ? 'sample' : 'personal')}>
+                    <ArrowLeftRight />
+                    Switch to {personal ? 'sample inbox' : other?.team}
+                  </button>
+                ) : (
+                  <button onClick={() => fromMenu('workspace')}>
+                    <Plus />
+                    Create workspace
+                  </button>
+                )}
+                <button onClick={() => fromMenu('add')}>
+                  <UserPlus />
+                  Add creator
+                </button>
+                <button onClick={() => fromMenu('help')}>
                   <Info />
-                  About this demo
+                  About Good Terms
                 </button>
-                <button
-                  onClick={() => {
-                    pop('reset')
-                    showMenu('')
-                  }}
-                >
-                  <RotateCcw />
-                  Reset inbox
-                </button>
+                {!personal && (
+                  <button onClick={() => fromMenu('reset')}>
+                    <RotateCcw />
+                    Reset inbox
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -337,12 +511,37 @@ function App() {
       </header>
       {page !== 'Inbox' ? (
         <Collection
+          key={page}
+          add={() => pop('add')}
           roster={page === 'Roster' ? store.people : undefined}
           groups={groups.filter((g) => !['Suspicious', 'Spam'].includes(g[0].a.kind))}
           profile={showProfile}
           show={compare}
           open={open}
         />
+      ) : !rows.length ? (
+        <main className="welcome">
+          <div>
+            <div className="welcome-mark">{store.people.length ? <Inbox /> : <UsersRound />}</div>
+            <small>{identity.team}</small>
+            <h1>
+              {store.people.length ? 'Bring in a pitch' : 'Start your roster'}
+              <em>.</em>
+            </h1>
+            <p>
+              {store.people.length
+                ? 'Paste an email, import an .eml file or connect a Gmail test inbox. Good Terms will check the offer against your creator’s terms.'
+                : 'Add your first creator to set their rate, usage rights and partnership preferences.'}
+            </p>
+            <button className="primary" onClick={start}>
+              {store.people.length ? 'Add first pitch' : 'Add first creator'}
+              <ArrowRight />
+            </button>
+            <button className="link" onClick={() => switchWorkspace('sample')}>
+              Explore sample inbox
+            </button>
+          </div>
+        </main>
       ) : (
         <main className={'workspace ' + (mobile && current ? 'reading' : '')}>
           <aside className="listpane">
@@ -375,6 +574,17 @@ function App() {
                       <small>{rows.filter((r) => inFolder(r, 'All mail')).length}</small>
                     </h1>
                     <div className="actions">
+                      {snoozed > 0 && (
+                        <button
+                          aria-label="View snoozed"
+                          title="Snoozed"
+                          className="icon snoozed"
+                          onClick={() => folder('Snoozed')}
+                        >
+                          <Clock3 />
+                          {snoozed}
+                        </button>
+                      )}
                       <button
                         className="icon"
                         aria-label="Search mail"
@@ -396,9 +606,15 @@ function App() {
                         {menu === 'filter' && (
                           <div className="menu">
                             <small>Folders</small>
-                            {filters.slice(3).map((s, i) => (
+                            {filters.slice(3).map((s) => (
                               <button key={s} onClick={() => folder(s)}>
-                                {i ? <Archive /> : <Bookmark />}
+                                {s === 'Snoozed' ? (
+                                  <Clock3 />
+                                ) : s === 'Archived' ? (
+                                  <Archive />
+                                ) : (
+                                  <Bookmark />
+                                )}
                                 {s === 'Starred' ? 'Bookmarked' : s}
                               </button>
                             ))}
@@ -444,7 +660,9 @@ function App() {
             </div>
             <div className="messages">
               {visible.map(({ p, c, a }) => {
-                const changed = store.edits[p.id],
+                const meta = store.meta[p.id],
+                  status = reminder(meta, now),
+                  changed = store.edits[p.id],
                   chosen = p.id === current?.p.id
                 return (
                   <button
@@ -458,28 +676,36 @@ function App() {
                       <div className="line">
                         <strong>{p.brand}</strong>
                         <time>
-                          {store.bookmarks.includes(p.id) && <BookmarkCheck size={13} />} {p.time}
+                          {meta?.note && <StickyNote size={13} />}
+                          {store.bookmarks.includes(p.id) && <BookmarkCheck size={13} />}{' '}
+                          {p.receivedAt ? displayTime(p.receivedAt, now) : p.time}
                         </time>
                       </div>
                       <div className="subject">{p.subject}</div>
                       <div className="mailmeta">
-                        <Avatar id={c.id} size={18} />
-                        {c.name}
-                        <i />{' '}
-                        <span className={a.review && !store.reviewed.includes(p.id) ? 'warn' : ''}>
-                          {changed?.saved && changed.base === a.draft
-                            ? 'Saved'
-                            : store.reviewed.includes(p.id)
-                              ? 'Reviewed'
-                              : changed
-                                ? 'Edited'
-                                : a.review
-                                  ? a.action === 'Review rights'
-                                    ? 'Usage rights'
-                                    : a.action === 'Blocked'
-                                      ? a.kind
-                                      : a.action
-                                  : a.kind}
+                        <Avatar name={c.name} size={18} />
+                        <span className="recipient">{c.name}</span>
+                        <i />
+                        <span className={needsReview({ p, c, a }) ? 'warn' : ''}>
+                          {status === 'snoozed'
+                            ? 'Until ' + displayTime(meta.wakeAt!, now)
+                            : status === 'due'
+                              ? 'Follow up'
+                              : hasNewTerms(p, meta?.seenRevision)
+                                ? 'Updated offer'
+                                : a.draft && isStale(p, a.draft, changed)
+                                  ? 'Review draft'
+                                  : a.draft && changed?.saved
+                                    ? 'Saved'
+                                    : changed && a.draft
+                                      ? 'Edited'
+                                      : store.reviewed.includes(p.id)
+                                        ? 'Reviewed'
+                                        : a.review && a.action !== 'Blocked'
+                                          ? a.action === 'Review rights'
+                                            ? 'Usage rights'
+                                            : a.action
+                                          : a.kind}
                         </span>
                       </div>
                     </div>
@@ -498,7 +724,12 @@ function App() {
           </aside>
           {current ? (
             <Reader
-              key={current.p.id}
+              key={current.p.id + '-' + (current.p.history?.length ?? 0)}
+              now={now}
+              meta={store.meta[current.p.id] ?? {}}
+              schedule={() => pop('snooze')}
+              clearReminder={() => schedule()}
+              saveNote={(note) => commit({ ...store, meta: metaFor(current.p.id, { note }) })}
               row={current}
               group={groupFor(current.p.id)}
               index={index}
@@ -508,7 +739,13 @@ function App() {
               profile={() => showProfile(current.c.id)}
               compare={() => compare(current.p.id)}
               archive={() => {
-                if (commit({ ...store, archive: toggle(store.archive, current.p.id) })) {
+                if (
+                  commit({
+                    ...store,
+                    meta: metaFor(current.p.id, { wakeAt: undefined }),
+                    archive: toggle(store.archive, current.p.id),
+                  })
+                ) {
                   tell(filter === 'Archived' ? 'Restored to inbox' : 'Moved to archive')
                   reading(false)
                 }
@@ -531,14 +768,34 @@ function App() {
           )}
         </main>
       )}
+      {popup === 'workspace' && (
+        <Modal title={personal ? 'Workspace settings' : 'Create workspace'} close={close}>
+          <WorkspaceForm initial={store.identity} save={saveIdentity} />
+        </Modal>
+      )}
+      {popup === 'add' && (
+        <Modal title="Add creator" close={close}>
+          <NewCreator people={store.people} save={addCreator} />
+        </Modal>
+      )}
+      {popup === 'snooze' && current && (
+        <Modal title="Snooze conversation" close={close}>
+          <Snooze name={current.p.brand} save={schedule} />
+        </Modal>
+      )}
       {popup === 'new' && (
         <Modal title="New pitch" close={close}>
           <ImportPitch people={store.people} onSubmit={updatePitch} />
         </Modal>
       )}
-      {popup === 'update' && (
+      {popup === 'update' && current && (
         <Modal title="Update offer" close={close}>
-          <ImportPitch original={current.p} people={store.people} onSubmit={updatePitch} />
+          <ImportPitch
+            sample={!personal}
+            original={current.p}
+            people={store.people}
+            onSubmit={updatePitch}
+          />
         </Modal>
       )}
       {popup === 'profile' && (
@@ -578,7 +835,7 @@ function App() {
           <button
             className="primary"
             onClick={() => {
-              if (commit(initial)) open(seed[0].id)
+              if (commit(initial)) open(seed[0].id, true)
             }}
           >
             Reset demo
@@ -588,13 +845,13 @@ function App() {
       {popup === 'help' && (
         <Modal title="Good Terms" close={close}>
           <p>
-            Every deal starts on good terms. This fictional OVO Hack 48 inbox uses saved model results
-            and policy checks. New pitches and refinements can use Ollama live. Gmail drafts are
-            optional. Nothing sends automatically.
+            Good Terms checks brand offers against your roster’s terms. Use fictional pitches only. The
+            sample inbox includes saved model results. New pitches can use local rules or Ollama. Gmail
+            drafts are optional. Nothing sends automatically.
           </p>
           <p>
-            Drafts and profile changes stay in this browser. Use the bookmark and archive folders under
-            Filters.
+            Your workspace stays in this browser. Snoozed conversations return to Review when due. Open
+            Filters to find snoozed, bookmarked or archived mail.
           </p>
           <p className="actions">Search / · Next J · Previous K · Close Esc</p>
         </Modal>

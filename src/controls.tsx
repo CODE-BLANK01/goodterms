@@ -1,9 +1,11 @@
-import { profiles } from './profiles.ts'
+import { profileOf } from './profiles.ts'
+import { appointment } from './workflow.ts'
 import { Mailbox } from './mailbox.tsx'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   X,
   ArrowUpRight,
+  Plus,
   ChevronRight,
   LoaderCircle,
   AlertTriangle,
@@ -21,6 +23,8 @@ export async function ask(input: object) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),
   })
+  if (!res.headers.get('content-type')?.includes('application/json'))
+    throw Error('Local AI is unavailable here.')
   const json = await res.json()
   if (!res.ok) throw Error(json.error || 'Model unavailable')
   return json.output
@@ -66,6 +70,7 @@ export function Modal({
 }
 export function Profile({ creator, update }: { creator: Creator; update: (c: Creator) => void }) {
   const [c, set] = useState(creator)
+  const profile = profileOf(c.name)
   return (
     <form
       onSubmit={(e) => {
@@ -74,13 +79,14 @@ export function Profile({ creator, update }: { creator: Creator; update: (c: Cre
       }}
     >
       <div className="person creator-profile">
-        <Avatar id={c.id} size={100} />
+        <Avatar name={c.name} size={100} />
         <div>
           <h3>{c.name}</h3>
           <span>
-            {c.niche} · {profiles[c.name].specialty}
+            {c.niche}
+            {profile && ' · ' + profile.specialty}
           </span>
-          <p>{profiles[c.name].bio}</p>
+          {profile && <p>{profile.bio}</p>}
         </div>
       </div>
       <div className="pair">
@@ -130,10 +136,12 @@ export function Profile({ creator, update }: { creator: Creator; update: (c: Cre
 export function ImportPitch({
   people,
   original,
+  sample = false,
   onSubmit,
 }: {
   people: Creator[]
   original?: Pitch
+  sample?: boolean
   onSubmit: (p: Pitch) => void
 }) {
   const [matched, match] = useState(true)
@@ -142,6 +150,10 @@ export function ImportPitch({
       ? {
           ...original,
           history: [...(original.history || []), original.body],
+          previousTimes: [
+            ...(original.previousTimes ?? original.history?.map(() => '') ?? []),
+            original.receivedAt ? appointment(original.receivedAt) : original.time,
+          ],
           insight: undefined,
           generated: undefined,
         }
@@ -185,6 +197,7 @@ export function ImportPitch({
       brand: 'Sola',
       subject: 'March launch partnership',
       body: example.body
+        .replace('Hi Maya', () => 'Hi ' + people[0].name.split(' ')[0])
         .replaceAll('Solra', 'Sola')
         .replaceAll('January', 'March')
         .replace('$2,000', '$2,750'),
@@ -204,7 +217,7 @@ export function ImportPitch({
         try {
           const insight = ai ? await ask({ task: 'read', subject: p.subject, body: p.body }) : undefined
           if (canceled.current) return
-          const pitch = { ...p, insight, time: 'Now', latency: 0 }
+          const pitch = { ...p, insight, receivedAt: Date.now(), time: 'Now', latency: 0 }
           const base = analyze(pitch, people[p.creator]).draft
           if (ai && base) {
             step('Writing reply…')
@@ -228,7 +241,9 @@ export function ImportPitch({
     >
       <div className="line">
         <span className="muted">
-          {original ? 'Simulate revised terms using the full pitch.' : 'Use fictional messages only.'}
+          {original
+            ? 'Enter the full revised offer. Earlier messages stay in this thread.'
+            : 'Use fictional messages only.'}
         </span>
         {!original && (
           <button type="button" className="link" onClick={load}>
@@ -359,7 +374,7 @@ export function ImportPitch({
             onChange={(e) => set({ ...p, body: e.target.value })}
           />
         </label>
-        {original && /\$[\d,]+ USD/.test(p.body) && (
+        {sample && original && /\$[\d,]+ USD/.test(p.body) && (
           <button
             className="link"
             type="button"
@@ -460,7 +475,7 @@ export function Compare({ group, open }: { group: Row[]; open: (id: string) => v
           .map(({ c, p, a }) => (
             <button key={p.id} onClick={() => open(p.id)}>
               <span>
-                <Avatar id={c.id} size={30} />
+                <Avatar name={c.name} size={30} />
                 {c.name}
               </span>
               <span>{a.evidence.budget || '—'}</span>
@@ -478,12 +493,14 @@ export function Compare({ group, open }: { group: Row[]; open: (id: string) => v
 }
 export function Collection({
   roster,
+  add,
   groups,
   profile,
   show,
   open,
 }: {
   roster?: Creator[]
+  add: () => void
   groups: Row[][]
   profile: (id: number) => void
   show: (id: string) => void
@@ -492,7 +509,7 @@ export function Collection({
   const [query, set] = useState('')
   const match = (v: string) => v.toLowerCase().includes(query.toLowerCase())
   const members = roster?.filter((c) =>
-    match([c.name, c.niche, profiles[c.name].specialty, profiles[c.name].bio].join(' ')),
+    match([c.name, c.niche, profileOf(c.name)?.specialty, profileOf(c.name)?.bio].join(' ')),
   )
   const campaigns = groups.filter((g) => match(g[0].p.brand + ' ' + g[0].p.subject))
   return (
@@ -502,21 +519,29 @@ export function Collection({
           {roster ? 'Roster' : 'Campaigns'}
           <em>.</em>
         </h1>
-        <input
-          type="search"
-          placeholder={roster ? 'Find creators' : 'Find campaigns'}
-          value={query}
-          onChange={(e) => set(e.target.value)}
-        />
+        <div className="actions collection-tools">
+          <input
+            type="search"
+            placeholder={roster ? 'Find creators' : 'Find campaigns'}
+            value={query}
+            onChange={(e) => set(e.target.value)}
+          />
+          {roster && (
+            <button className="primary" onClick={add} aria-label="Add creator">
+              <Plus />
+              <span>Add creator</span>
+            </button>
+          )}
+        </div>
       </div>
       <div className={roster ? 'cards members' : 'cards'}>
         {members
           ? members.map((c) => (
               <button key={c.id} onClick={() => profile(c.id)}>
-                <Avatar id={c.id} size={88} />
+                <Avatar name={c.name} size={88} />
                 <div>
                   <h3>{c.name}</h3>
-                  <p>{profiles[c.name].specialty}</p>
+                  <p>{profileOf(c.name)?.specialty ?? c.niche}</p>
                   <b>{usd(c.rate)} / Reel</b>
                 </div>
                 <ArrowUpRight />
@@ -538,7 +563,15 @@ export function Collection({
                 </div>
               </button>
             ))}
-        {!(members ?? campaigns).length && <p>No matches found.</p>}
+        {!(members ?? campaigns).length && (
+          <p>
+            {query
+              ? 'No matches found.'
+              : roster
+                ? 'Add a creator to get started.'
+                : 'Campaigns appear here as pitches arrive.'}
+          </p>
+        )}
       </div>
     </main>
   )

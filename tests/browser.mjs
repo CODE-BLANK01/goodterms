@@ -109,7 +109,7 @@ try {
   await click('Export draft (.eml)')
   assert.equal((await file).suggestedFilename(), 'Meridian reply.eml')
   console.log('EML import, analysis and export passed')
-  await click('Demo settings')
+  await click('Workspace menu')
   await click('Reset inbox')
   await click('Reset demo')
   await page.setViewportSize({ width: 390, height: 844 })
