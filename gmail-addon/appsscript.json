@@ -1,0 +1,20 @@
+{
+  "timeZone": "America/Los_Angeles",
+  "runtimeVersion": "V8",
+  "oauthScopes": [
+    "https://www.googleapis.com/auth/gmail.addons.execute",
+    "https://www.googleapis.com/auth/gmail.addons.current.message.readonly",
+    "https://www.googleapis.com/auth/gmail.addons.current.action.compose"
+  ],
+  "addOns": {
+    "common": {
+      "name": "Good Terms",
+      "logoUrl": "https://raw.githubusercontent.com/CODE-BLANK01/goodterms/main/public/icon.svg",
+      "layoutProperties": { "primaryColor": "#181715", "secondaryColor": "#cf0027" },
+      "homepageTrigger": { "runFunction": "onGoodTermsHome" }
+    },
+    "gmail": {
+      "contextualTriggers": [{ "unconditional": {}, "onTriggerFunction": "onGoodTermsMessage" }]
+    }
+  }
+}

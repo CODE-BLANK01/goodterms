@@ -1,3 +1,4 @@
+import { testSubject } from './gmail-panel.ts'
 import type { Creator, Pitch } from './data.ts'
 
 export type GmailSource = { message: string; thread: string }
@@ -20,23 +21,12 @@ export async function listPitches(call: Link, people: Creator[]) {
   const pitches: Pitch[] = []
   for (const { id } of page.messages ?? []) {
     const item = await readOne(call, id)
-    const parts = item.mail.subject?.match(/^\[Good Terms\] ([^|]+) \| ([^|]+) \| ([^|]+) \| (.+)$/)
-    const creator = people.find((c) => c.name === parts?.[3])
-    if (
-      !parts ||
-      !creator ||
-      !item.mail.text?.trim() ||
-      item.mail.text.length > 5000 ||
-      parts[4].length > 180
-    )
-      continue
+    const fields = testSubject(item.mail.subject ?? '', people)
+    if (!fields || !item.mail.text?.trim() || item.mail.text.length > 5000) continue
     pitches.push({
       id: 'gmail-' + id,
       gmail: { message: id, thread: item.thread },
-      brand: parts[1],
-      sender: parts[2],
-      creator: creator.id,
-      subject: parts[4],
+      ...fields,
       body: item.mail.text.trim(),
       time: 'Now',
     })
