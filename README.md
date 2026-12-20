@@ -6,7 +6,7 @@ A creator-roster inbox for [OVO Hack 48](https://ovo-hack-48.devpost.com/), **Re
 
 ![Good Terms inbox with Maya's counteroffer and a campaign exception](docs/inbox.png)
 
-## Run the demo
+## Open the inbox
 
 Use Node 22.18+ or Node 24+ with npm. Tested on Node 25.6.1 and Chrome. From the project root run
 
@@ -21,9 +21,30 @@ Open [the inbox](http://127.0.0.1:5198). No account or API key is required. The 
 2. Select **1 usage exception**. Expand **$4,100 below approved rates** to see four individual gaps, then select **Only exceptions**. The total represents potential negotiation value, with no assumption of recovered revenue. Inspect Cleo’s paid rights request and Theo’s conflict. On a narrow screen use **Compare offers** below the subject.
 3. Return to Maya. Edit the draft and use **Save & next**. Find it in **Saved**. Try **Update offer** → **Match Maya’s rate**. Turn off **Use local AI** for immediate offline analysis. Compare the revised suggestion with your edit. The other creators’ terms stay unchanged. Reopen the comparison to see the pricing gap fall to $2,600.
 4. Select **New pitch** and load the example or import [the sample message](samples/meridian.eml). A manual pitch requires the sender, brand, creator, subject and text. Check the recipient before analyzing. The message menu exports an unsent draft file. Imported test mail includes reply headers. Mail clients differ in how they display unsent files.
-5. Choose the avatar → **Reset inbox** to restore the original scenario. Reset clears browser changes and leaves external drafts alone. Use `/` to search and `J` or `K` to move through mail.
+5. Choose the avatar → **Reset inbox** to restore the original scenario. Reset clears the sample workspace only. Your own workspace and external drafts stay intact. Use `/` to search and `J` or `K` to move through mail.
 
 ![Campaign comparison with usage and conflict exceptions](docs/campaign.png)
+
+## Try a negotiation from start to finish
+
+1. In the sample inbox, drop the three fictional [Vesper pitches](samples/launch) onto the inbox together. You can also select them together under **New pitch** → **Import .eml**. Expand a row to inspect its text and choose **Import 3 messages**.
+2. Open Maya’s Vesper offer and select **Compare**. The same $2,500 offer falls below Maya’s rate, meets Cleo’s rate and comes with perpetual paid rights for Nina.
+3. Edit Maya’s draft. Add a **Private note** in the deal brief, then select the clock to snooze the conversation.
+4. Drop [Taylor’s revised offer](samples/vesper-reply.eml) onto the inbox and confirm the import. The same thread returns with a $2,500 → $3,500 change. Review the earlier message, compare the preserved edit with the new suggestion, then save your choice. Nothing is sent.
+
+![Reviewing three creator matches and a skipped duplicate](docs/import.png)
+
+## Your workspace
+
+Choose **Sample inbox** in the top right → **Create workspace**. On a phone, tap the manager avatar. Name the workspace, choose a sign-off and add a fictional creator. Set rates and usage days, then add a pitch. **Roster** → **Add creator** adds another person. The workspace menu switches between this roster and the samples. Switching clears the in-memory Gmail connection.
+
+- The workspace name, sign-off, selected thread, pitches, notes and drafts are stored in this browser on this origin. Clearing site data removes them. Anyone with access to the same browser profile can read them. Private notes stay out of model prompts, replies and exports.
+- Choose **Snooze** to return a conversation to the top of All mail and Review at a local time. Reminders update while the inbox is open and when you return. They do not send notifications. **Filter messages** → **Snoozed** lets you bring a thread back early.
+- **Update offer** records the full revised terms. Review the highlighted changes against the email itself. A change can invalidate an edited draft even when the suggested wording stays the same. Copy, export and Gmail handoff wait for your review.
+- A batch accepts up to 30 synthetic .eml files of up to 500 KB each. Each needs a unique Message-ID and a single matching recipient such as `maya.chen@roster.example`. The import preview uses local rules. Repeated IDs and unmatched messages are skipped. Use the individual import form to assign an unmatched recipient.
+- For a direct reply, import the original first. The In-Reply-To header must identify the latest message from the same sender to the same creator. Include the full new terms without quoted history. Import one revision per thread at a time. This matching applies to .eml imports only.
+
+![Revised offer, private note and preserved draft](docs/revision.png)
 
 ## Creator roster
 
@@ -33,7 +54,7 @@ Search by specialty, name or niche. Try “boxing” for Jordan or “concert ma
 
 ## Live model
 
-Run Ollama locally with `gemma3:4b` installed. The server uses the loopback endpoint on port 11434. To use another installed model with structured output support, launch with `OLLAMA_MODEL=model-name npm run demo`. No model weights are included. The Vite development and preview servers provide the model route. A static build on its own supports replay and local rules.
+Run Ollama locally with `gemma3:4b` installed. The server uses the loopback endpoint on port 11434. To use another installed model with structured output support, launch with `OLLAMA_MODEL=model-name npm run demo`. No model weights are included. The Vite development and preview servers provide the model route. A static build on its own supports replay and local rules. New pitches default to local rules outside loopback. If the model read fails, the inbox reports the fallback and analyzes the message with local rules.
 
 - **New pitch** and **Update offer** use live extraction when the checkbox is selected. The model returns structured terms and a category. Code verifies excerpts against the source, checks risk, applies the selected creator’s policies, and produces a draft. The second model pass rewrites only the permitted draft. If that pass fails validation, the original template remains. The **Why?** section distinguishes replay, rules and live analysis.
 - **Refine** needs the local model. It offers a comparison before replacing any text. Validation compares amounts and selected commercial terms, and rejects several commitment phrases. It cannot guarantee semantic equivalence. Read the draft before using it.
@@ -49,7 +70,7 @@ Gmail is optional. The automated tests use simulated Gmail responses. Live OAuth
 3. In the test mailbox label a synthetic incoming pitch `GoodTermsDemo`. Use the subject `[Good Terms] Solra | Sam Parker | Maya Chen | January launch partnership`. Substitute the fictional brand, contact, exact roster name and subject as desired.
 4. Choose **New pitch** → **Gmail** → **Connect test account**. Pick a labeled message and analyze it. Review the text before pressing **Create draft in Gmail**. The ordinary **Save & next** action only saves locally.
 5. The connector requests `gmail.readonly` and `gmail.compose`, which cover the mailbox and include permission to send. It only requests up to ten matching messages, checks the selected thread for changes and existing drafts, then calls [draft creation](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.drafts/create) with the [original thread headers](https://developers.google.com/workspace/gmail/api/guides/threads). There is no send action. After handoff, continue in Gmail. Verify the draft in Gmail before retrying a failed write. Concurrent changes can still race the final request.
-6. Tokens stay in page memory. Disconnect clears the local token. Revoking Google access is separate. A local reset clears imported messages. Test content must be synthetic even when using a test account.
+6. Tokens stay in page memory. Disconnect clears the local token. Revoking Google access is separate. Reset inbox clears imports in the sample workspace. Personal workspace data persists until you clear site data. Test content must be synthetic even when using a test account.
 
 ## Verification
 
@@ -59,7 +80,7 @@ npm run build
 npm run --silent batch
 ```
 
-With the demo running on port 5198 and Google Chrome installed, run `npm run test:browser`. Use `LIVE=1 npm run test:browser` to include the local model on the synthetic import. The browser test uses a temporary profile. Screenshots are saved under /tmp. Tests cover campaign separation, changes of budget, scope uncertainty, draft preservation, high-risk messages, synthetic EML, simulated Gmail, and mobile navigation.
+With the demo running on port 5198 and Google Chrome installed, run `npm run test:browser`. Use `LIVE=1 npm run test:browser` to include the local model on the synthetic import. The browser tests use temporary profiles. They exercise workspace isolation, private notes, timed reminders, offer history, batch imports, reply threading and offline fallback. Screenshots are saved under /tmp. Tests cover campaign separation, changes of budget, scope uncertainty, draft preservation, high-risk messages, synthetic EML, simulated Gmail, and mobile navigation.
 
 The development batch command accepts an optional JSON array of pitches in [the local format](src/data.ts) and an optional `--ai` flag for local model extraction. Creator numbers index the fictional roster. It rejects missing or duplicate IDs. The [synthetic dataset and evaluation report](dataset/README.md) include 15 creator profiles, 22 demo messages and 24 separately labeled development pitches. Run `npm run evaluate` for the rules check or `npm run evaluate -- --live --quick` for five fresh local model calls. These are project-defined formats and measurements. The public [OVO brief](https://ovo-hack-48.devpost.com/) mentions an Arena export but the organizer format has not been verified.
 
