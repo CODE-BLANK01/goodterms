@@ -1,8 +1,7 @@
 import { createRoot } from 'react-dom/client'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Inbox,
-  FlaskConical,
   Layers3,
   UsersRound,
   Plus,
@@ -30,7 +29,6 @@ import { seed, roster, type Pitch, type Creator, type Insight } from './data.ts'
 import { analyze, groupRows, type Row, kinds } from './engine.ts'
 import { Avatar, Brand, Logo } from './identity.tsx'
 import { Collection, Compare, ImportPitch, Modal, Profile } from './controls.tsx'
-import { Evaluation } from './evaluation-page.tsx'
 import { Reader } from './reader.tsx'
 import { AddonSetup } from './addon-setup.tsx'
 import { disconnect } from './google.ts'
@@ -82,7 +80,7 @@ const initial: Store = {
   meta: {},
 }
 const empty: Store = { ...initial, people: [], pitches: [] }
-const tabs = ['Inbox', 'Campaigns', 'Roster', 'Evaluation'] as const
+const tabs = ['Inbox', 'Campaigns', 'Roster'] as const
 type Page = (typeof tabs)[number]
 type Popup =
   | 'addon'
@@ -115,7 +113,31 @@ function readStore(workspace: Workspace): Store {
     return defaults
   }
 }
+const Evaluation = lazy(async () => ({ default: (await import('./evaluation-page.tsx')).Evaluation }))
 function App() {
+  const [lab, setLab] = useState(location.hash === '#evaluation')
+  useEffect(() => {
+    const route = () => setLab(location.hash === '#evaluation')
+    window.addEventListener('hashchange', route)
+    return () => window.removeEventListener('hashchange', route)
+  }, [])
+  if (lab)
+    return (
+      <>
+        <header className="top lab-header">
+          <Logo />
+          <a href="#">
+            Back to inbox <ChevronRight />
+          </a>
+        </header>
+        <Suspense fallback={<main className="evaluation">Loading cases…</main>}>
+          <Evaluation />
+        </Suspense>
+      </>
+    )
+  return <Workspace />
+}
+function Workspace() {
   const [workspace, setWorkspace] = useState<Workspace>(() =>
     stored(workspaceKey) === 'personal' && readStore('personal').identity ? 'personal' : 'sample',
   )
@@ -154,7 +176,7 @@ function InboxApp({
       window.removeEventListener('focus', refresh)
     }
   }, [])
-  const [page, setPage] = useState<Page>(location.hash === '#evaluation' ? 'Evaluation' : 'Inbox'),
+  const [page, setPage] = useState<Page>('Inbox'),
     [id, select] = useState(() => stored(key + '.thread') || store.pitches[0]?.id || ''),
     [filter, filterBy] = useState('All mail'),
     [kind, kindBy] = useState('All types')
@@ -165,14 +187,6 @@ function InboxApp({
     [person, choose] = useState(0),
     [compareId, comparing] = useState(''),
     [mobile, reading] = useState(false)
-  useEffect(() => {
-    if (page === 'Evaluation' || location.hash === '#evaluation')
-      history.replaceState(
-        null,
-        '',
-        location.pathname + location.search + (page === 'Evaluation' ? '#evaluation' : ''),
-      )
-  }, [page])
   const [toast, say] = useState(''),
     timer = useRef<number>(0)
   function tell(text: string) {
@@ -400,7 +414,12 @@ function InboxApp({
       return
     }
     if (accept([p]) && fallback)
-      tell((fallback === 'Ollama' ? 'Local AI' : fallback) + ' unavailable · Analyzed with local rules')
+      tell(
+        (fallback === 'OpenRouter' && p.modelWarning
+          ? p.modelWarning
+          : (fallback === 'Ollama' ? 'Local AI' : fallback) + ' unavailable') +
+          ' · Analyzed with local rules',
+      )
   }
   function editFor(i: string, value: Edit | undefined) {
     const edits = { ...store.edits }
@@ -514,7 +533,7 @@ function InboxApp({
         </button>
         <nav>
           {tabs.map((s, i) => {
-            const Icon = [Inbox, Layers3, UsersRound, FlaskConical][i]
+            const Icon = [Inbox, Layers3, UsersRound][i]
             return (
               <button
                 key={s}
@@ -595,9 +614,7 @@ function InboxApp({
           </div>
         </div>
       </header>
-      {page === 'Evaluation' ? (
-        <Evaluation />
-      ) : page !== 'Inbox' ? (
+      {page !== 'Inbox' ? (
         <Collection
           key={page}
           add={() => pop('add')}

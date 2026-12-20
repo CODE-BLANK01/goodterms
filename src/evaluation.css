@@ -292,14 +292,6 @@ button.case-row > span:first-child {
   max-width: 740px;
   margin-top: 20px;
 }
-@media (max-width: 1160px) {
-  .top .team-label {
-    display: none;
-  }
-  nav {
-    gap: 17px;
-  }
-}
 @media (max-width: 1000px) {
   .eval-heading {
     align-items: start;
@@ -318,19 +310,6 @@ button.case-row > span:first-child {
   }
   .results {
     grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  }
-}
-@media (max-width: 925px) {
-  nav button svg.lucide {
-    display: none;
-  }
-}
-@media (min-width: 620px) and (max-width: 739px) {
-  nav {
-    gap: 9px;
-  }
-  nav button {
-    font-size: 12px;
   }
 }
 @media (max-width: 760px) {
@@ -422,4 +401,20 @@ button.case-row > span:first-child {
 .model-breakdown b {
   color: var(--ink);
   margin-left: 4px;
+}
+
+.top.lab-header {
+  height: 64px;
+  align-items: center;
+}
+.lab-header a {
+  font-size: 13px;
+  text-decoration: none;
+  color: white;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.lab-header a:hover {
+  text-decoration: underline;
 }

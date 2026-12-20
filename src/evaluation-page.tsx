@@ -172,6 +172,11 @@ export function Evaluation() {
       const result = await predict(test, info, signal)
       if (signal.aborted) return
       setLive((prev) => [...prev, result])
+      if (
+        result.error &&
+        /privacy settings|rate limit|rejected access|Free Nemotron unavailable/.test(result.error)
+      )
+        break
     }
     run(false)
   }
@@ -254,7 +259,7 @@ export function Evaluation() {
               ' · Up to ' +
               cases.reduce((sum, c) => sum + (c.proposed ? 1 : 2), 0) +
               ' calls' +
-              (info.provider === 'OpenRouter' ? ' · Uses credits' : '')
+              (info.provider === 'OpenRouter' ? ' · Free tier' : '')
             : 'Connect a model on the server for a live run.'}
         </span>
       </div>

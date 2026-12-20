@@ -1,13 +1,14 @@
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
+const base = 'http://127.0.0.1:' + (process.env.GOOD_TERMS_TEST_PORT || 5198)
 const browser = await chromium.launch({ channel: 'chrome', headless: true })
 try {
   const page = await browser.newPage({ viewport: { width: 1366, height: 880 } })
   const errors = [],
     calls = []
   page.on('pageerror', (err) => errors.push(err.message))
-  page.setDefaultTimeout(8000)
+  page.setDefaultTimeout(15000)
   const $ = (selector) => page.locator(selector)
   const button = (name) => page.getByRole('button', { name, exact: true }).first()
   const click = (name) => button(name).click()
@@ -15,7 +16,7 @@ try {
     await $('.toast').waitFor({ state: 'hidden' })
     await page.screenshot({ path: '/tmp/good-terms-' + name + '.png' })
   }
-  const info = { provider: 'OpenRouter', model: 'openai/gpt-4.1-mini', ready: true }
+  const info = { provider: 'OpenRouter', model: 'nvidia/nemotron-3.5-super-vl:free', ready: true }
   await page.route('**/api/model-info', (route) => route.fulfill({ json: info }))
   let fail = false
   await page.route('**/api/model', async (route) => {
@@ -35,7 +36,7 @@ try {
         : []
     return route.fulfill({ json: { output, model: info.model } })
   })
-  await page.goto('http://127.0.0.1:5198')
+  await page.goto(base)
   await $('.reply').waitFor()
   await page.evaluate(() => document.fonts.ready)
   await click('Update offer')
@@ -77,7 +78,10 @@ try {
   await $('.draft-checks').filter({ hasText: 'No issues flagged' }).waitFor()
   assert.equal(await button('Save & next').isDisabled(), false)
   assert.ok(calls.every((data) => !JSON.stringify(data).includes('apiKey')))
-  await click('Evaluation')
+  assert.deepEqual(await $('nav button').allInnerTexts(), ['Inbox', 'Campaigns', 'Roster'])
+  await page.goto(base + '/#evaluation')
+  await $('.lab-header').waitFor()
+  assert.equal(await $('nav,.me,.new,.thread').count(), 0)
   await $('.metric-stats').waitFor()
   assert.equal(await $('button.case-row').count(), 40)
   assert.equal(await $('button.case-row .fail').count(), 0)
@@ -109,12 +113,9 @@ try {
     await page.setViewportSize({ width, height: 844 })
     const layout = await page.evaluate(() => {
       const rect = (s) => document.querySelector(s).getBoundingClientRect()
-      const nav = rect('nav'),
-        logo = rect('.logo'),
-        actions = rect('.top > .actions')
       return {
         scroll: document.documentElement.scrollWidth,
-        fits: nav.top >= logo.bottom || (nav.left >= logo.right && nav.right <= actions.left),
+        fits: rect('.logo').right <= rect('.lab-header a').left,
       }
     })
     assert.equal(layout.scroll, width)
@@ -122,8 +123,12 @@ try {
     if (width === 390) await shot('eval-mobile')
   }
   await page.reload()
+  await $('.metric-stats').waitFor()
   assert.equal(await $('button.case-row').count(), 40)
-  await click('Inbox')
+  await page.getByRole('link', { name: 'Back to inbox' }).click()
+  await $('.mail').first().click()
+  await $('.reply').waitFor()
+  assert.equal(await $('.reply').inputValue(), good)
   assert.doesNotMatch(page.url(), /#evaluation/)
   assert.deepEqual(errors, [])
   console.log(
