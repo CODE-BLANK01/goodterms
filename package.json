@@ -18,7 +18,8 @@
     "test:demo": "node tests/demo.mjs",
     "test:browser": "npm run build:addon && node tests/browser.mjs && node tests/workspace.mjs && node tests/addon.mjs && node tests/evaluation.mjs",
     "cache": "node --experimental-strip-types server/seed-cache.ts",
-    "evaluate": "node --experimental-strip-types server/evaluate.ts"
+    "evaluate": "node --experimental-strip-types server/evaluate.ts",
+    "evaluate:holdout": "node --experimental-strip-types server/holdout.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.2",

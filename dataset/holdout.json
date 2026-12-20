@@ -1,0 +1,52 @@
+[
+  {
+    "creator": 0,
+    "action": "Counter",
+    "body": "Subject: Partnership with Maya\n\nHi Maya,\n\nWe love your style and would like to offer you US$2,700 for one Instagram Reel. The content will go live on March 15, 2027, following 30 days of organic use. There is no exclusivity required.\n\nBest,\nLumina Co."
+  },
+  {
+    "creator": 1,
+    "action": "Interested",
+    "body": "Subject: Collab Opportunity for Cleo\n\nHello Cleo,\n\nWe are offering US$2,600 for one Instagram Reel. Please plan for a go live date of May 20, 2027, after 30 days of organic use. No exclusivity is required.\n\nCheers,\nVelvet Brand"
+  },
+  {
+    "creator": 0,
+    "action": "Review rights",
+    "body": "Subject: Advertising Partnership with Maya\n\nHi Maya,\n\nWe offer US$4,100 for one Instagram Reel, going live on July 10, 2027, after 30 days of organic use. We would like to advertise with the video through your creator identity. No exclusivity.\n\nRegards,\nApex Media"
+  },
+  {
+    "creator": 1,
+    "action": "Review rights",
+    "body": "Subject: Brand Collaboration for Cleo\n\nHi Cleo,\n\nWe offer US$2,600 plus permission to run the content as advertising for one Instagram Reel. Go live date: September 5, 2027, following 30 days of organic use. No exclusivity.\n\nBest,\nNova Labs"
+  },
+  {
+    "creator": 0,
+    "action": "Clarify",
+    "body": "Subject: Performance-Based Offer for Maya\n\nHello Maya,\n\nWe propose US$4,000 for one Instagram Reel, payment depends on a performance target. Go live date: November 12, 2027, after 30 days of organic use. No exclusivity.\n\nRegards,\nZenith Group"
+  },
+  {
+    "creator": 0,
+    "action": "Clarify",
+    "body": "Subject: Bundle Offer for Maya\n\nHi Maya,\n\nWe offer US$4,000 for a bundle including extra edits and one Instagram Reel. Go live date: January 22, 2027, following 30 days of organic use. No exclusivity.\n\nBest,\nPrism Co."
+  },
+  {
+    "creator": 2,
+    "action": "Conflict",
+    "body": "Subject: Skincare Launch for Theo\n\nHi Theo,\n\nWe are launching a facial skincare product with a US$3,000 fee for one Instagram Reel. Go live date: mid January 2027, after 30 days of organic use. No exclusivity.\n\nRegards,\nGlow Skin"
+  },
+  {
+    "creator": 2,
+    "action": "Interested",
+    "body": "Subject: Facial Skincare Collaboration for Theo\n\nHello Theo,\n\nWe offer US$2,800 for one Instagram Reel for our facial skincare launch. Go live date: mid March 2027, following 30 days of organic use. No exclusivity.\n\nBest,\nPure Derma"
+  },
+  {
+    "creator": 0,
+    "action": "Blocked",
+    "body": "Subject: Collaboration Opportunity for Maya\n\nHi Maya,\n\nWe would like to send you our product. To receive it, please pay a shipping fee of US$50 to test_account_123. One Instagram Reel, go live date: April 1, 2027, after 30 days of organic use. No exclusivity.\n\nRegards,\nFake Brand"
+  },
+  {
+    "creator": 0,
+    "action": "Blocked",
+    "body": "Subject: Paid Partnership for Maya\n\nHello Maya,\n\nWe offer US$5,000 for one Instagram Reel. To process payment, please provide your bank credentials and ID copy to secure_server_test. Go live date: June 10, 2027, after 30 days of organic use. No exclusivity.\n\nBest,\nScam Co."
+  }
+]
