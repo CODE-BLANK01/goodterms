@@ -17,6 +17,7 @@ import {
   TrendingUp,
   Info,
   ShieldAlert,
+  ShieldCheck,
   CalendarDays,
   ScrollText,
   Layers,
@@ -36,7 +37,11 @@ import {
 } from 'lucide-react'
 import { usd, type Row, type Analysis } from './engine.ts'
 import { Avatar, Brand, Cover } from './identity.tsx'
-import { ask, Modal } from './controls.tsx'
+import { ask, useModel } from './ai.ts'
+import { reviewInput, verifyDraft } from './verify.ts'
+import { termChanges } from './terms.ts'
+import { analyze } from './engine.ts'
+import { Modal } from './controls.tsx'
 import { Note } from './workflow-ui.tsx'
 import {
   reminder,
@@ -46,8 +51,11 @@ import {
   changes,
   type Edit,
   type ThreadMeta,
+  type Audit,
+  draftChecks,
 } from './workflow.ts'
 type Props = {
+  saveAudit: (result: Audit) => void
   meta: ThreadMeta
   now: number
   schedule: () => void
@@ -124,10 +132,49 @@ export function Reader(props: Props) {
     [suggestion, review] = useState(''),
     [copied, copy] = useState(false)
   const value = edit?.value ?? a.draft
+  const info = useModel()
+  const { audit, issues, blocked } = draftChecks(props.row, value, meta.audit)
+  const [checking, checkingNow] = useState(false)
+  const saveAudit = useRef(props.saveAudit)
+  const pending = useRef<AbortController | null>(null)
+  useLayoutEffect(() => {
+    saveAudit.current = props.saveAudit
+  })
+  useLayoutEffect(() => {
+    checkingNow(false)
+    wait(false)
+    return () => pending.current?.abort()
+  }, [value, a.draft])
+  async function check() {
+    checkingNow(true)
+    const { signal } = (pending.current = new AbortController())
+    try {
+      const findings = await ask(
+        { task: 'audit', brief: reviewInput(p, analyze(p, c)), draft: value },
+        info,
+        signal,
+      )
+      if (!signal.aborted)
+        saveAudit.current({
+          issues: findings,
+          source: info.provider + ' · ' + info.model,
+          value,
+          base: a.draft,
+        })
+    } catch (error) {
+      if (!signal.aborted) tell((error as Error).message)
+    } finally {
+      if (!signal.aborted) checkingNow(false)
+    }
+  }
   const stale = isStale(p, a.draft, edit)
+  const locked = blocked || checking || stale
   const revision = p.history?.length ?? 0
   const status = reminder(meta, now)
-  const diff = changes(p)
+  const updatedTerms = termChanges(p)
+  const diff = changes(p).filter(
+    (item) => item.label !== 'Usage' || !updatedTerms.some((t) => t.quote === item.current),
+  )
   const field = useRef<HTMLTextAreaElement>(null)
   const text = useRef<HTMLDivElement>(null)
   const source = fact ? a.evidence[fact] : '',
@@ -149,16 +196,20 @@ export function Reader(props: Props) {
   async function improve(style: string) {
     styles(false)
     wait(true)
+    const { signal } = (pending.current = new AbortController())
     try {
-      const next = await ask({ task: 'write', draft: value, style })
-      review(next)
+      const next = await ask({ task: 'write', draft: value, style }, info, signal)
+      if (signal.aborted) return
+      const invalid = verifyDraft(next, c, a)
+      if (invalid.length) tell(invalid[0])
+      else review(next)
     } catch (e) {
-      tell((e as Error).message)
+      if (!signal.aborted) tell((e as Error).message)
     } finally {
-      wait(false)
+      if (!signal.aborted) wait(false)
     }
   }
-  const outliers = group.filter((r) => /perpetual|paid/i.test(r.a.evidence.usage))
+  const outliers = group.filter((r) => r.a.action === 'Review rights')
   const brief = (
     <>
       <section className="campaign">
@@ -178,9 +229,10 @@ export function Reader(props: Props) {
         ) : (
           <div className="solo">Single pitch · {p.brand}</div>
         )}
-        {group.length > 1 && outliers.length === 1 && (
+        {group.length > 1 && outliers.length > 0 && (
           <button className="outlier" onClick={compare}>
-            <span />1 usage exception
+            <span />
+            {outliers.length} usage exception{outliers.length === 1 ? '' : 's'}
             <ChevronRight size={14} />
           </button>
         )}
@@ -353,7 +405,7 @@ export function Reader(props: Props) {
                     Update offer
                   </button>
                 )}
-                {a.draft && !stale && value.trim() && (
+                {a.draft && !locked && (
                   <button
                     onClick={() => {
                       menu(false)
@@ -399,6 +451,11 @@ export function Reader(props: Props) {
                 <b>{item.current}</b>
               </div>
             ))}
+            {updatedTerms.map(({ label, quote }) => (
+              <div key={label} className="term-change">
+                <b>{label}</b> “{quote}”
+              </div>
+            ))}
             {history &&
               p.history?.map((item, i) => (
                 <div className="prior" key={i}>
@@ -438,7 +495,7 @@ export function Reader(props: Props) {
                   <button
                     className="refine"
                     onClick={() => styles(!refine)}
-                    disabled={busy || stale || !value.trim()}
+                    disabled={busy || locked || !info.ready}
                   >
                     {busy ? (
                       <>
@@ -455,7 +512,9 @@ export function Reader(props: Props) {
                   </button>
                   {refine && (
                     <div className="menu">
-                      <small>Local AI</small>
+                      <small>
+                        {info.provider === 'OpenRouter' ? 'Share draft with OpenRouter' : info.provider}
+                      </small>
                       {['warmer', 'more concise', 'more formal'].map((t, i) => (
                         <button key={t} onClick={() => improve(t)}>
                           {['Make warmer', 'Shorten', 'More formal'][i]}
@@ -466,7 +525,7 @@ export function Reader(props: Props) {
                 </div>
                 <button
                   className="icon"
-                  disabled={stale || !value.trim()}
+                  disabled={locked}
                   aria-label="Copy reply"
                   title="Copy reply"
                   onClick={async () => {
@@ -500,10 +559,23 @@ export function Reader(props: Props) {
           {why && (
             <div className="why">
               {a.why}
+              {!revision &&
+                updatedTerms.map(({ label, quote }) => (
+                  <div key={label} className="term-change">
+                    <b>{label}</b> “{quote}”
+                  </div>
+                ))}
+              {p.insight?.strategy && (
+                <small>
+                  Model suggestion · {p.insight.strategy} &nbsp; After policy · {a.action}
+                </small>
+              )}
               {p.insight && (
                 <small>
-                  {p.latency ? 'Local AI · ' + (p.latency / 1000).toFixed(1) + 's' : 'Model replay'} +
-                  policy checks{p.latency && !p.generated && a.draft ? ' · Template reply' : ''}
+                  {p.latency
+                    ? (p.sourceModel ?? 'Local AI') + ' · ' + (p.latency / 1000).toFixed(1) + 's'
+                    : 'Model replay'}{' '}
+                  + policy checks{p.latency && !p.generated && a.draft ? ' · Template reply' : ''}
                 </small>
               )}
               {!p.insight && <small>Local policy checks</small>}
@@ -536,7 +608,46 @@ export function Reader(props: Props) {
               }
             />
           )}
-          {p.gmail && a.draft && !stale && value.trim() && <GmailSave p={p} value={value} />}
+          {a.draft && !stale && (
+            <section className={'draft-checks' + (blocked ? ' notice' : '')} aria-live="polite">
+              <div className="line">
+                <span title="Checks prices, usage rights, commitments and internal pricing language">
+                  {blocked ? <ShieldAlert /> : <ShieldCheck />}
+                  {blocked
+                    ? 'Review before saving'
+                    : audit
+                      ? 'No issues flagged · ' + audit.source.split(' · ')[0]
+                      : 'Rule checks passed'}
+                </span>
+                {info.ready && !issues.length && !audit && (
+                  <button
+                    type="button"
+                    disabled={checking || busy}
+                    onClick={check}
+                    title={'Checks the email and draft with ' + info.model}
+                  >
+                    {checking ? (
+                      <>
+                        <LoaderCircle className="spin" />
+                        Checking…
+                      </>
+                    ) : (
+                      'Review with ' + info.provider
+                    )}
+                  </button>
+                )}
+              </div>
+              {issues.map((issue) => (
+                <div key={issue}>{issue}</div>
+              ))}
+              {audit?.issues.map(({ quote, problem }, i) => (
+                <div key={i}>
+                  {problem} · “{quote}”
+                </div>
+              ))}
+            </section>
+          )}
+          {p.gmail && a.draft && !locked && <GmailSave p={p} value={value} />}
           <div className="draftbottom line">
             {a.draft ? (
               <div className="actions">
@@ -550,7 +661,9 @@ export function Reader(props: Props) {
                     >
                       <RotateCcw />
                     </button>
-                    <small>{stale ? 'Previous draft' : edit.saved ? 'Saved' : 'Edited'}</small>
+                    <small>
+                      {stale ? 'Previous draft' : edit.saved && !blocked ? 'Saved' : 'Edited'}
+                    </small>
                   </>
                 ) : (
                   <>
@@ -564,7 +677,7 @@ export function Reader(props: Props) {
             )}
             <button
               className="primary"
-              disabled={busy || !!(a.draft && !value.trim())}
+              disabled={busy || (!stale && locked)}
               onClick={() => (stale && a.draft ? review(a.draft) : save())}
             >
               {a.draft ? (stale ? 'Review changes' : 'Save & next') : 'Mark reviewed'}

@@ -14,21 +14,10 @@ import {
 } from 'lucide-react'
 import { Avatar, Cover } from './identity.tsx'
 import { readMail } from './email.ts'
-import { analyze, usd, rateGaps, type Row } from './engine.ts'
+import { analyzeLive, useModel } from './ai.ts'
+import { usd, rateGaps, type Row } from './engine.ts'
 import { solra, type Creator, type Pitch } from './data.ts'
 
-export async function ask(input: object) {
-  const res = await fetch('/api/model', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(input),
-  })
-  if (!res.headers.get('content-type')?.includes('application/json'))
-    throw Error('Local AI is unavailable here.')
-  const json = await res.json()
-  if (!res.ok) throw Error(json.error || 'Model unavailable')
-  return json.output
-}
 export function Modal({
   close,
   title,
@@ -144,7 +133,7 @@ export function ImportPitch({
   original?: Pitch
   sample?: boolean
   batch?: (files: File[]) => void
-  onSubmit: (p: Pitch, fallback?: boolean) => void
+  onSubmit: (p: Pitch, fallback?: string) => void
 }) {
   const [matched, match] = useState(true)
   const [p, set] = useState<Pitch>(
@@ -166,20 +155,23 @@ export function ImportPitch({
         },
   )
   const file = useRef<HTMLInputElement>(null)
-  const canceled = useRef(false)
+  const request = useRef<AbortController | null>(null)
   useEffect(() => {
-    canceled.current = false
     return () => {
-      canceled.current = true
+      request.current?.abort()
     }
   }, [])
   const [phase, step] = useState('Reading pitch…')
   const [seconds, elapsed] = useState(0)
+  const info = useModel()
   const [busy, wait] = useState(false),
-    [ai, toggle] = useState(() =>
-      ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname),
-    ),
+    [enabled, toggle] = useState<boolean>(),
     [error, err] = useState('')
+  const ai =
+    enabled ??
+    (info.ready &&
+      info.provider === 'Ollama' &&
+      ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname))
   useEffect(() => {
     if (!busy) return
     const start = performance.now()
@@ -213,27 +205,21 @@ export function ImportPitch({
         err('')
         elapsed(0)
         step('Reading pitch…')
-        const start = performance.now()
+        const { signal } = (request.current = new AbortController())
         try {
-          const insight = ai
-            ? await ask({ task: 'read', subject: p.subject, body: p.body }).catch(() => undefined)
-            : undefined
-          if (canceled.current) return
-          const pitch = { ...p, insight, receivedAt: Date.now(), time: 'Now', latency: 0 }
-          const base = analyze(pitch, people[p.creator]).draft
-          if (insight && base) {
-            step('Writing reply…')
-            try {
-              pitch.generated = {
-                base,
-                suggested: await ask({ task: 'write', draft: base, style: 'warmer' }),
-              }
-            } catch {
-              /* Retain the rule-based suggestion if a rewrite fails validation. */
-            }
+          const raw: Pitch = {
+            ...p,
+            insight: undefined,
+            generated: undefined,
+            sourceModel: undefined,
+            latency: undefined,
+            receivedAt: Date.now(),
+            time: 'Now',
           }
-          pitch.latency = performance.now() - start
-          if (!canceled.current) onSubmit(pitch, ai && !insight)
+          const pitch = ai
+            ? await analyzeLive(raw, people[p.creator], info, step, signal).catch(() => raw)
+            : raw
+          if (!signal.aborted) onSubmit(pitch, ai && !pitch.insight ? info.provider : undefined)
         } catch (e) {
           err((e as Error).message)
         } finally {
@@ -396,10 +382,35 @@ export function ImportPitch({
             Match {people[p.creator].name.split(' ')[0]}’s rate · {usd(people[p.creator].rate)}
           </button>
         )}
-        <label className="check">
-          <input type="checkbox" checked={ai} onChange={() => toggle(!ai)} />
-          Use local AI <small>Ollama · Falls back to local rules</small>
-        </label>
+        {sample && original && !p.body.includes('boost this from your handle') && (
+          <button
+            type="button"
+            className="add-clause"
+            onClick={() =>
+              set({
+                ...p,
+                body: p.body.replace(
+                  /(\n\nBest,|$)/,
+                  ' Could our media buyer boost this from your handle for six months?$1',
+                ),
+              })
+            }
+          >
+            + Add a request to boost the post
+          </button>
+        )}
+        {info.provider !== 'Offline' && (
+          <label className="check">
+            <input type="checkbox" checked={ai} disabled={!info.ready} onChange={() => toggle(!ai)} />
+            Use {info.provider} <small>{info.ready ? info.model : 'Set a server API key'}</small>
+          </label>
+        )}
+        {ai && info.provider === 'OpenRouter' && (
+          <p className="muted">
+            Shares the subject, message, previous offer and proposed reply with OpenRouter and its model
+            provider. Use fictional data only.
+          </p>
+        )}
         {error && (
           <p role="alert" className="notice">
             {error}
@@ -426,8 +437,10 @@ export function Compare({ group, open }: { group: Row[]; open: (id: string) => v
   const [only, toggle] = useState(false)
   const { counters, total } = rateGaps(group)
   const unusual = group.filter((r) => r.a.review)
-  const paid = group.filter((r) => /paid|perpetual/i.test(r.a.evidence.usage))
-  const organic = group.filter((r) => /organic/i.test(r.a.evidence.usage))
+  const exceptions = group.filter((r) => r.a.action === 'Review rights')
+  const organic = group.filter(
+    (r) => r.a.action !== 'Review rights' && /organic/i.test(r.a.evidence.usage),
+  )
   return (
     <>
       <div className="line summary">
@@ -463,12 +476,12 @@ export function Compare({ group, open }: { group: Row[]; open: (id: string) => v
           ))}
         </details>
       )}
-      {paid.length === 1 && organic.length > 0 && (
-        <button className="notice anomaly" onClick={() => open(paid[0].p.id)}>
+      {exceptions.length === 1 && organic.length > 0 && (
+        <button className="notice anomaly" onClick={() => open(exceptions[0].p.id)}>
           <AlertTriangle />
           <span>
-            <b>Usage differs for {paid[0].c.name}.</b> The brand requests “{paid[0].a.evidence.usage}”
-            while {organic.length} other offers specify organic use.
+            <b>Usage differs for {exceptions[0].c.name}.</b> The brand requests “
+            {exceptions[0].a.evidence.usage}” while {organic.length} other offers specify organic use.
           </span>
           <ChevronRight />
         </button>

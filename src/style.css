@@ -2125,3 +2125,61 @@ form .link + .link,
     overflow-wrap: anywhere;
   }
 }
+.term-change {
+  font-size: 12px;
+  color: #625948;
+  margin-top: 10px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.term-change b {
+  color: #8e4419;
+  margin-right: 5px;
+}
+.add-clause {
+  display: block;
+  margin: 10px 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.add-clause:hover {
+  color: var(--ink);
+}
+.draft-checks {
+  margin: 0 0 13px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #43705a;
+  overflow-wrap: anywhere;
+}
+.draft-checks .line {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.draft-checks .line span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.draft-checks .line svg {
+  max-width: 15px;
+  max-height: 15px;
+}
+.draft-checks button {
+  color: #625f59;
+}
+.draft-checks button:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+.draft-checks.notice {
+  color: #8e4419;
+  padding: 11px 13px;
+}
+.draft-checks.notice .line {
+  font-weight: 620;
+  margin-bottom: 4px;
+}
+.draft button:disabled {
+  opacity: 0.5;
+}

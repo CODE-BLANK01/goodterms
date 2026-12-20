@@ -21,6 +21,9 @@ try {
     await click('Workspace menu')
     await click(name)
   }
+  await page.route('**/api/model-info', (route) =>
+    route.fulfill({ json: { provider: 'Ollama', model: 'local-test', ready: true } }),
+  )
   const modelRequests = []
   await page.route('**/api/model', async (route) => {
     const req = route.request().postDataJSON()

@@ -37,6 +37,7 @@ import { DropMail, Intake } from './intake-ui.tsx'
 import { WorkspaceForm, NewCreator, Snooze } from './workflow-ui.tsx'
 import {
   workspaceKey,
+  draftChecks,
   storageKey,
   signed,
   displayTime,
@@ -194,23 +195,30 @@ function InboxApp({
     [store.pitches, store.people, identity.signature],
   )
   const groups = useMemo(() => groupRows(rows), [rows])
-  function needsReview({ p, a }: Row) {
+  function held(row: Row) {
+    const i = row.p.id
+    return draftChecks(row, store.edits[i]?.value ?? row.a.draft, store.meta[i]?.audit).blocked
+  }
+  function needsReview(row: Row) {
+    const { p, a } = row
     const meta = store.meta[p.id]
     return (
+      held(row) ||
       reminder(meta, now) === 'due' ||
       hasNewTerms(p, meta?.seenRevision) ||
       (a.review && !store.reviewed.includes(p.id)) ||
       (!!a.draft && isStale(p, a.draft, store.edits[p.id]))
     )
   }
-  function labelFor({ p, a }: Row) {
+  function labelFor(row: Row) {
+    const { p, a } = row
     const meta = store.meta[p.id],
       edit = store.edits[p.id]
     const status = reminder(meta, now)
     if (status === 'snoozed' && meta.wakeAt) return 'Until ' + displayTime(meta.wakeAt, now)
     if (status === 'due') return 'Follow up'
     if (hasNewTerms(p, meta?.seenRevision)) return 'Updated offer'
-    if (a.draft && isStale(p, a.draft, edit)) return 'Review draft'
+    if (held(row) || (a.draft && isStale(p, a.draft, edit))) return 'Review draft'
     if (a.draft && edit) return edit.saved ? 'Saved' : 'Edited'
     if (store.reviewed.includes(p.id)) return 'Reviewed'
     if (!a.review || a.action === 'Blocked') return a.kind
@@ -226,7 +234,7 @@ function InboxApp({
     if (later) return false
     if (folder === 'Review') return needsReview(row)
     if (folder === 'Saved')
-      return !!a.draft && store.edits[i]?.saved && !isStale(p, a.draft, store.edits[i])
+      return !!a.draft && store.edits[i]?.saved && !held(row) && !isStale(p, a.draft, store.edits[i])
     if (folder === 'Starred') return store.bookmarks.includes(i)
     return true
   }
@@ -343,7 +351,7 @@ function InboxApp({
       meta = { ...store.meta }
     for (const id of ids) {
       if (edits[id]) edits[id] = { ...edits[id], saved: false }
-      if (meta[id]) meta[id] = { ...meta[id], wakeAt: undefined }
+      if (meta[id]) meta[id] = { ...meta[id], wakeAt: undefined, audit: undefined }
     }
     if (
       !commit({
@@ -365,12 +373,12 @@ function InboxApp({
       items.length > 1
         ? items.length + ' messages imported · Local rules'
         : p.insight
-          ? 'Local AI · ' + ((p.latency ?? 0) / 1000).toFixed(1) + 's'
+          ? (p.sourceModel ?? 'Local AI') + ' · ' + ((p.latency ?? 0) / 1000).toFixed(1) + 's'
           : 'Analyzed with local rules',
     )
     return true
   }
-  function updatePitch(p: Pitch, fallback = false) {
+  function updatePitch(p: Pitch, fallback?: string) {
     const duplicate = p.gmail
       ? store.pitches.find((m) => m.id === p.id)
       : p.messageId
@@ -381,7 +389,8 @@ function InboxApp({
       tell('Already imported · Opened existing pitch')
       return
     }
-    if (accept([p]) && fallback) tell('Local AI unavailable · Analyzed with local rules')
+    if (accept([p]) && fallback)
+      tell((fallback === 'Ollama' ? 'Local AI' : fallback) + ' unavailable · Analyzed with local rules')
   }
   function editFor(i: string, value: Edit | undefined) {
     const edits = { ...store.edits }
@@ -406,8 +415,8 @@ function InboxApp({
     const { p, a } = current,
       i = p.id
     const value = store.edits[i]?.value ?? a.draft
-    if (a.draft && !value.trim()) {
-      tell('Add a reply before saving.')
+    if (a.draft && (held(current) || isStale(p, a.draft, store.edits[i]))) {
+      tell('Review the flagged draft before saving.')
       return
     }
     if (
@@ -793,6 +802,25 @@ function InboxApp({
               meta={store.meta[current.p.id] ?? {}}
               schedule={() => pop('snooze')}
               clearReminder={() => schedule()}
+              saveAudit={(audit) => {
+                const i = current.p.id
+                const failed = audit.issues.length > 0
+                const edit = store.edits[i]
+                if (
+                  commit({
+                    ...store,
+                    meta: metaFor(i, { audit }),
+                    reviewed: failed ? store.reviewed.filter((id) => id !== i) : store.reviewed,
+                    edits:
+                      failed && edit ? { ...store.edits, [i]: { ...edit, saved: false } } : store.edits,
+                  }) &&
+                  failed &&
+                  filter === 'Saved'
+                ) {
+                  select(i)
+                  filterBy('All mail')
+                }
+              }}
               saveNote={(note) => commit({ ...store, meta: metaFor(current.p.id, { note }) })}
               row={current}
               group={groupFor(current.p.id)}
@@ -943,8 +971,9 @@ function InboxApp({
         <Modal title="Good Terms" close={close}>
           <p>
             Good Terms checks brand offers against your roster’s terms. Use fictional pitches only. The
-            sample inbox includes saved model results. New pitches can use local rules or Ollama. Gmail
-            drafts are optional. Nothing sends automatically.
+            sample inbox includes saved model results. New pitches can use local rules, Ollama or
+            OpenRouter. Hosted analysis shares the message and proposed reply with the model provider.
+            Gmail drafts are optional. Nothing sends automatically.
           </p>
           <p>
             Your workspace stays in this browser. Snoozed conversations return to Review when due. Open
